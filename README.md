@@ -4,9 +4,10 @@ An offline-first Python tool for understanding Salesforce automation trace logs.
 
 ## Current status
 
-The project is at Milestone 0: Project Foundation. Only the repository layout,
-project metadata, architecture documentation, and agent handoff documentation
-are established so far. Application functionality has not yet been implemented.
+The project is at Milestone 1: Log Ingestion. The reusable ingestion module can
+load local `.log` and `.txt` files or compatible file-like inputs into memory,
+while preserving content, line ordering, and basic metadata. Salesforce event
+parsing and analysis have not yet been implemented.
 
 ## Principles
 
@@ -15,6 +16,7 @@ are established so far. Application functionality has not yet been implemented.
 - No external AI APIs or transmission of uploaded logs
 - Modular, independently testable components
 - Python dataclasses for domain models
+- Standard-library-only log ingestion with explicit encoding handling
 - Streamlit deferred until the UI milestone
 
 ## Development
