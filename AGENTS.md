@@ -3,17 +3,34 @@
 ## Project context
 
 This repository contains an offline-first Python project for analyzing Salesforce
-automation trace logs. The current milestone is Milestone 0: Project Foundation.
+automation trace logs. The current milestone is Milestone 1: Log Ingestion.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
+
+## Repository workflow
+
+The repository is the authoritative source for project context and
+implementation. Before starting a task:
+
+- Read this file and the relevant project documentation.
+- Consult `README.md`, `docs/architecture.md`, `plans/roadmap.md`, and
+  `plans/current-task.md` as appropriate.
+- Inspect existing source code and tests before proposing or implementing
+  changes.
+- Never assume implementation details from conversation history alone.
+- Do not ask the user to paste files that are already available in the
+  repository.
 
 ## Scope and constraints
 
 - Process uploaded or local trace content in memory.
-- Do not add Salesforce API integration during the initial milestones.
-- Do not transmit logs or add external AI API calls.
-- Do not add a database, Docker, telemetry, or other infrastructure without
-  explicit approval.
+- Ingestion accepts local `.log` and `.txt` paths and compatible file-like
+  inputs without depending on Streamlit.
+- Preserve original decoded content and line ordering during ingestion.
+- Implement only explicitly approved task scope. Do not introduce networking,
+  Salesforce API integration, external AI services, databases, Docker,
+  telemetry, or other infrastructure without explicit approval.
+- Do not transmit logs outside the local process.
 - Do not commit real customer logs, credentials, or other sensitive data.
 - Use synthetic or sanitized fixtures for tests.
 
@@ -31,6 +48,10 @@ would make a model less appropriate for its use.
 Malformed and unknown input must be retained with diagnostics. It must never be
 silently discarded. Detailed parsing behavior is a Milestone 2 decision.
 
+Ingestion validates supported extensions before reading content, handles encoding
+fallbacks explicitly, and raises typed errors for invalid, missing, unreadable,
+or undecodable inputs.
+
 ## Development and testing
 
 - Use Python 3.12 or newer.
@@ -41,6 +62,13 @@ silently discarded. Detailed parsing behavior is a Milestone 2 decision.
 - Keep behavior independently testable and deterministic.
 - Add or update tests when implementing behavior.
 - Do not add placeholder packages or files solely to reserve a future location.
+
+For tasks requiring architectural decisions, present a plan before modifying
+files and wait for approval when planning or approval is requested. After
+approval, make focused changes, run the complete pytest suite, run relevant
+package/import and other appropriate checks, and review the final diff for
+unintended changes, unnecessary complexity, and consistency with project
+conventions.
 
 The basic test command is:
 
@@ -55,5 +83,16 @@ Keep it concise and update it when project-wide rules change. Put stable design
 context in `docs/architecture.md`, significant decisions in `docs/decisions/`,
 and active planning or handoff information in `plans/`.
 
+Keep documentation consistent with the actual implementation. Update
+`plans/current-task.md` when milestone status or handoff information changes.
+Do not mark a milestone complete until its acceptance criteria and validation
+have passed. Do not modify `plans/roadmap.md` unless the roadmap genuinely
+needs correction.
+
+Keep these instructions tool-agnostic so both Codex and Claude Code can follow
+them. Do not create a separate `CLAUDE.md` unless explicitly requested.
+
 Before changing files, inspect the Git working tree and preserve unrelated user
-changes. Do not commit or push unless explicitly asked.
+changes. Never commit, push, or change branches unless explicitly instructed.
+Leave changes available for user review and report the exact files changed,
+tests and checks performed, results, and outstanding limitations.
