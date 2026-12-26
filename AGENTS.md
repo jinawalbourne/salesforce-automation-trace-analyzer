@@ -3,7 +3,7 @@
 ## Project context
 
 This repository contains an offline-first Python project for analyzing Salesforce
-automation trace logs. The current milestone is Milestone 1: Log Ingestion.
+automation trace logs. The current milestone is Milestone 2: Trace Parsing.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
 
@@ -45,8 +45,9 @@ Use Python dataclasses for domain objects. Prefer `frozen=True` and `slots=True`
 when they improve safety and clarity, but do not enforce immutability where it
 would make a model less appropriate for its use.
 
-Malformed and unknown input must be retained with diagnostics. It must never be
-silently discarded. Detailed parsing behavior is a Milestone 2 decision.
+Malformed, unknown, and unstructured input must be retained with diagnostics
+where appropriate. It must never be silently discarded. Parsing must preserve
+the exact source content and physical line order.
 
 Ingestion validates supported extensions before reading content, handles encoding
 fallbacks explicitly, and raises typed errors for invalid, missing, unreadable,

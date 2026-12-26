@@ -13,9 +13,9 @@ The planned core is divided into these boundaries:
 - **Ingestion** accepts local `.log` and `.txt` paths or compatible file-like
   inputs and produces an in-memory raw input representation. It does not call
   Salesforce or a network service.
-- **Parsing** interprets raw trace content and creates structured domain data.
-  Unknown and malformed lines are retained with diagnostics rather than being
-  silently discarded.
+- **Parsing** consumes `IngestedLog` and creates lossless structured trace
+  records. Unknown, malformed, and unstructured lines are retained, with
+  diagnostics for parsing problems rather than being silently discarded.
 - **Models** contains dataclasses representing trace data, diagnostics,
   analysis inputs, findings, and results.
 - **Analysis** performs independent, deterministic reasoning over domain models.
@@ -56,9 +56,9 @@ Python dataclasses are the default representation for domain objects. Models may
 use `frozen=True` and `slots=True` when appropriate, but mutability is decided
 per model rather than imposed universally.
 
-The input contract is defined in Milestone 1. Detailed parsing behavior,
-including diagnostic structure and malformed-line handling, will be defined in
-Milestone 2.
+The input contract is defined in Milestone 1. The parser uses small,
+parser-specific dataclasses until the formal domain model layer is established
+in Milestone 3.
 
 ## Milestone 1 ingestion contract
 
@@ -83,3 +83,26 @@ reliably.
 The output consists of an `IngestedLog` dataclass containing the original
 decoded `content`, ordered `lines` with line endings retained, and `LogMetadata`
 for filename, byte size where available, and encoding.
+
+## Milestone 2 parsing contract
+
+`parse_log(log: IngestedLog) -> ParsedTrace` consumes the existing ingestion
+output and never reads files directly. Each physical source line becomes one
+`TraceRecord` with a 1-based source line number and exact `raw_text`. The parser
+guarantees that concatenating all record raw text reproduces the original
+`log.content` exactly.
+
+Records are classified as `RECOGNIZED`, `UNKNOWN_EVENT`, `MALFORMED`, or
+`UNSTRUCTURED`. Recognized events come from a small additive registry covering
+execution lifecycle, code units, Apex methods, Flow, database operations,
+exceptions, governor limits, user context, and platform-event boundaries.
+Unknown event identifiers and malformed event-like lines receive non-fatal
+diagnostics. Ordinary headers and blank lines remain unstructured without
+unnecessary diagnostics.
+
+The parser extracts the original timestamp text, a local wall-clock `time` when
+valid, and optional elapsed nanoseconds. It does not invent dates or time zones
+and does not infer causality, transactions, or execution relationships.
+
+Unprefixed lines are preserved as separate records. The parser does not
+speculatively attach stack traces or continuation lines to preceding events.

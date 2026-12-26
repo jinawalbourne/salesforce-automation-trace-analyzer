@@ -4,10 +4,11 @@ An offline-first Python tool for understanding Salesforce automation trace logs.
 
 ## Current status
 
-The project is at Milestone 1: Log Ingestion. The reusable ingestion module can
-load local `.log` and `.txt` files or compatible file-like inputs into memory,
-while preserving content, line ordering, and basic metadata. Salesforce event
-parsing and analysis have not yet been implemented.
+The project is at Milestone 2: Trace Parsing. The project can ingest local
+`.log` and `.txt` files or compatible file-like inputs and parse Salesforce
+debug-log envelopes while preserving source content and line ordering. Causal
+analysis, diagnostic findings, and the Streamlit UI have not yet been
+implemented.
 
 ## Principles
 
@@ -17,6 +18,8 @@ parsing and analysis have not yet been implemented.
 - Modular, independently testable components
 - Python dataclasses for domain models
 - Standard-library-only log ingestion with explicit encoding handling
+- Lossless, independently testable trace parsing with typed classifications and
+  diagnostics
 - Streamlit deferred until the UI milestone
 
 ## Development
