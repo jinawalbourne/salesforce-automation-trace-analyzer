@@ -3,7 +3,8 @@
 ## Project context
 
 This repository contains an offline-first Python project for analyzing Salesforce
-automation trace logs. The current milestone is Milestone 2: Trace Parsing.
+automation trace logs. The current milestone is Milestone 3: Domain Models and
+Analysis.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
 
@@ -48,6 +49,19 @@ would make a model less appropriate for its use.
 Malformed, unknown, and unstructured input must be retained with diagnostics
 where appropriate. It must never be silently discarded. Parsing must preserve
 the exact source content and physical line order.
+
+Domain models must not depend on parser-specific structures. Interpretation may
+adapt parser records into domain events, and analysis must operate on domain
+models only. Evidence references contain source identity and line locations,
+not duplicated raw text. Every parser record must have one interpretation entry.
+Parser diagnostics must remain accessible after interpretation with their code,
+message, severity, source identity, and exact source span. Parser diagnostics
+describe parsing; domain validation issues describe interpretation-level
+incompleteness and are kept separate.
+Keep evidence status separate from execution outcome, and do not use inferred
+evidence in the initial analysis operations. Do not infer causality,
+transactions, parent-child relationships, chronology across sources, or event
+durations by pairing begin/end records or timestamps.
 
 Ingestion validates supported extensions before reading content, handles encoding
 fallbacks explicitly, and raises typed errors for invalid, missing, unreadable,

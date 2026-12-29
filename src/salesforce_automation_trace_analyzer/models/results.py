@@ -1,0 +1,141 @@
+"""Validation, analysis observations, and deterministic result models."""
+
+from dataclasses import dataclass
+from enum import Enum
+from types import MappingProxyType
+from typing import Mapping
+
+from .evidence import DomainTimestamp, EvidenceRef, EvidenceStatus, SourceIdentity
+from .events import ExecutionContextDetails, LimitMetric
+
+
+class FindingSeverity(str, Enum):
+    INFO = "INFO"
+    WARNING = "WARNING"
+    ERROR = "ERROR"
+
+
+class DiagnosticSeverity(str, Enum):
+    """Severity of a preserved parser or domain diagnostic."""
+
+    INFO = "INFO"
+    WARNING = "WARNING"
+
+
+class ExecutionOutcome(str, Enum):
+    SUCCESS = "SUCCESS"
+    FAILED = "FAILED"
+    UNKNOWN = "UNKNOWN"
+
+
+@dataclass(frozen=True, slots=True)
+class DomainValidationIssue:
+    evidence: EvidenceRef
+    code: str
+    message: str
+    severity: FindingSeverity = FindingSeverity.WARNING
+
+
+@dataclass(frozen=True, slots=True)
+class DomainDiagnostic:
+    """Parser-independent diagnostic with its exact source span."""
+
+    evidence: EvidenceRef
+    severity: DiagnosticSeverity
+    code: str
+    message: str
+
+
+@dataclass(frozen=True, slots=True)
+class AnalysisFinding:
+    evidence: EvidenceRef | None
+    message: str
+    severity: FindingSeverity
+    evidence_status: EvidenceStatus = EvidenceStatus.OBSERVED
+
+
+@dataclass(frozen=True, slots=True)
+class EventCountSummary:
+    total_records: int
+    interpreted_events: int
+    complete_events: int
+    incomplete_events: int
+    counts_by_disposition: Mapping[str, int]
+    counts_by_event_type: Mapping[str, int]
+    counts_by_category: Mapping[str, int]
+
+
+@dataclass(frozen=True, slots=True)
+class TimelineEntry:
+    evidence: EvidenceRef
+    disposition: str
+    event_type: str | None
+    timestamp: DomainTimestamp | None
+
+
+@dataclass(frozen=True, slots=True)
+class SourceTimeline:
+    source: SourceIdentity
+    entries: tuple[TimelineEntry, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class TimelineSummary:
+    sources: tuple[SourceTimeline, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class FailureObservation:
+    evidence: EvidenceRef
+    event_type: str
+    outcome: ExecutionOutcome
+    message: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class FailureSummary:
+    observations: tuple[FailureObservation, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class DatabaseOperationObservation:
+    evidence: EvidenceRef
+    event_type: str
+    operation: str | None
+    object_type: str | None
+    rows: int | None
+    explicit_duration: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class DatabaseSummary:
+    observations: tuple[DatabaseOperationObservation, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class LimitUsageObservation:
+    evidence: EvidenceRef
+    event_type: str
+    metrics: tuple[LimitMetric, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class LimitUsageSummary:
+    observations: tuple[LimitUsageObservation, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionContextSummary:
+    observations: tuple["ExecutionContextObservation", ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionContextObservation:
+    evidence: EvidenceRef
+    details: ExecutionContextDetails
+
+
+def immutable_counts(values: dict[str, int]) -> Mapping[str, int]:
+    """Return a read-only, deterministically ordered count mapping."""
+
+    return MappingProxyType(dict(sorted(values.items())))

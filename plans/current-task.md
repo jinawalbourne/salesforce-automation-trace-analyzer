@@ -2,42 +2,67 @@
 
 ## Status
 
-Milestone 2: Trace Parsing is in implementation review. The next milestone is
-Milestone 3: Domain Models and Analysis.
+Milestone 3: Domain Models and Analysis is implemented and ready for review.
 
-## Milestone 2: Trace Parsing
+Milestones 0, 1, and 2 are complete. Milestone 4 is the next planned
+milestone.
+
+## Completed milestones
+
+### Milestone 0: Project Foundation
+
+Established the repository structure, project metadata, shared agent guidance,
+architecture documentation, and test configuration.
+
+### Milestone 1: Input Contract and Ingestion
+
+Implemented local, in-memory ingestion for `.log` and `.txt` paths and
+file-like inputs with explicit encoding handling, metadata, and typed errors.
+
+### Milestone 2: Trace Parsing
+
+Implemented lossless parsing from `IngestedLog` to `ParsedTrace`, including
+recognized, unknown, malformed, and unstructured records; source locations;
+timestamps; raw payload preservation; and non-fatal diagnostics.
+
+## Milestone 3: Domain Models and Analysis
 
 ### Objective
 
-Implement a reusable, independently testable parser that consumes `IngestedLog`
-and produces lossless structured Salesforce trace records.
+Provide parser-independent domain models and a small deterministic analysis
+foundation while preserving complete parser-record accountability and raw
+evidence resolution through source references.
 
 ### Deliverables
 
-- `src/salesforce_automation_trace_analyzer/parsing.py`
-- `tests/unit/test_parsing.py`
-- Synthetic fixtures under `tests/fixtures/salesforce/`
-- `docs/decisions/0001-trace-parser-contract.md`
-- Updated project instructions, README, architecture documentation, and task
-  handoff
+- `src/salesforce_automation_trace_analyzer/models/`
+- `src/salesforce_automation_trace_analyzer/interpretation.py`
+- `src/salesforce_automation_trace_analyzer/analysis.py`
+- `tests/unit/test_models.py`
+- `tests/unit/test_interpretation.py`
+- `tests/unit/test_analysis.py`
+- `docs/decisions/0002-domain-model-and-analysis-contract.md`
 
-### Acceptance criteria
+### Implemented contracts
 
-- Consume `IngestedLog` without independently reading files.
-- Preserve every source character exactly once in `TraceRecord.raw_text`.
-- Preserve 1-based source line numbers and original record ordering.
-- Classify recognized, unknown, malformed, and unstructured content.
-- Extract event identifiers, raw payloads, timestamps, and elapsed nanoseconds
-  where valid.
-- Retain partial information and attach non-fatal diagnostics for malformed
-  event-like content.
-- Avoid speculative multiline grouping and all causal or transaction analysis.
-- Avoid Streamlit, networking, databases, AI integration, and Salesforce API
-  integration.
-- Pass the complete pytest suite and relevant import checks.
+- `interpret_trace(parsed, source=...)` creates exactly one interpretation
+  entry per parser record.
+- Domain models use caller-supplied source IDs and line-based evidence refs;
+  raw source text remains in the parsed source.
+- Evidence status is separate from execution outcome.
+- Six deterministic operations summarize counts, timelines, failures, database
+  operations, limit usage, and execution context.
+- Analysis preserves caller source order and physical record order, rejects
+  duplicate source IDs, and does not infer causality, chronology across logs,
+  transactions, parent-child relationships, or durations.
 
-### Handoff notes
+### Validation
 
-The parsing contract is defined in `docs/decisions/0001-trace-parser-contract.md`.
-Milestone 3 should formalize the domain model and begin independent analysis
-over parsed records without changing the parser's lossless evidence contract.
+The complete pytest suite and package compilation checks must pass before this
+milestone is marked complete by the project owner.
+
+## Handoff to Milestone 4
+
+Reporting may resolve `EvidenceRef` values through the retained `ParsedTrace`
+objects or an equivalent source registry. Reporting should not add causal
+claims or change the parser's lossless contract.

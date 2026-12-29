@@ -18,6 +18,8 @@ The planned core is divided into these boundaries:
   diagnostics for parsing problems rather than being silently discarded.
 - **Models** contains dataclasses representing trace data, diagnostics,
   analysis inputs, findings, and results.
+- **Interpretation** adapts parser records into parser-independent domain events
+  and retains one evidence reference for every parser record.
 - **Analysis** performs independent, deterministic reasoning over domain models.
 - **Reporting** converts analysis results into presentation- or export-ready
   structures without owning the analysis logic.
@@ -31,9 +33,9 @@ and application-facing core behavior, while parsing and analysis should remain
 usable directly from tests.
 
 ```text
-future UI -> reporting -> analysis
-                     \-> models
-parsing -> models
+future UI -> reporting -> analysis -> models
+                              interpretation -> models
+parsing -> interpretation
 ingestion -> raw input
 ```
 
@@ -57,8 +59,34 @@ use `frozen=True` and `slots=True` when appropriate, but mutability is decided
 per model rather than imposed universally.
 
 The input contract is defined in Milestone 1. The parser uses small,
-parser-specific dataclasses until the formal domain model layer is established
-in Milestone 3.
+parser-specific dataclasses. Milestone 3 domain models are independent of those
+parser types; `interpretation.py` is the adapter between them.
+
+Evidence references use a caller-supplied unique source ID and 1-based source
+line locations. Domain models do not duplicate raw source text. The caller must
+retain the corresponding `ParsedTrace` objects, or an equivalent source
+registry, to resolve evidence references for reporting.
+
+`InterpretedTrace.diagnostics` preserves every parser diagnostic as a
+parser-independent `DomainDiagnostic` in original order. Each diagnostic keeps
+its code, message, severity, source identity, and exact source line span.
+Parser diagnostics are distinct from `DomainValidationIssue` values attached to
+individual record interpretations; the latter describe domain-level
+incompleteness and do not replace parser diagnostics.
+
+Evidence status (`OBSERVED`, `INFERRED`, `NOT_OBSERVED`, `UNKNOWN`) is separate
+from execution outcome (`SUCCESS`, `FAILED`, `UNKNOWN`). Initial Milestone 3
+operations use observed evidence only. An observed exception has unknown
+execution outcome; `FATAL_ERROR` and Flow element error/fault records are
+explicit failed observations but do not establish whole-transaction failure.
+Analysis preserves caller input order across sources and physical record order
+within each source. It rejects duplicate source IDs and does not create global
+chronology, causal links, transaction reconstruction, parent-child relations,
+or durations from paired events or timestamp proximity.
+
+`count_events` reports `interpreted_events` as all records containing a
+`DomainEvent`, including incomplete events. Its `complete_events` and
+`incomplete_events` fields distinguish those cases explicitly.
 
 ## Milestone 1 ingestion contract
 
