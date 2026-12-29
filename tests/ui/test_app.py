@@ -1,0 +1,150 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+streamlit = pytest.importorskip("streamlit")
+from streamlit.testing.v1 import AppTest  # noqa: E402
+
+
+def test_app_loads_with_initial_empty_state() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+
+    app = AppTest.from_file(str(app_path)).run()
+
+    assert not app.exception
+    assert app.title[0].value == "Salesforce Automation Trace Analyzer"
+    assert app.file_uploader
+    assert app.button[0].label == "Analyze"
+    assert any(
+        item.value == "Upload one or more files, then select Analyze to view a report."
+        for item in app.markdown
+    )
+
+
+def test_app_renders_report_exports_and_clear_behavior() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+    app = AppTest.from_file(str(app_path)).run()
+
+    app.file_uploader[0].upload(
+        "trace.log", b"17:38:31.0|FATAL_ERROR|failure detail\n", "text/plain"
+    ).run()
+    app.button[0].click().run()
+
+    assert not app.exception
+    assert [button.label for button in app.download_button] == [
+        "Download JSON report",
+        "Download Markdown report",
+    ]
+    assert [metric.label for metric in app.metric] == [
+        "Sources",
+        "Records",
+        "Interpreted events",
+        "Findings",
+    ]
+    assert "Code: EXPLICIT_FATAL_ERROR" in [item.value for item in app.text]
+    assert "Evidence: upload-1 lines 1-1" in [item.value for item in app.text]
+
+    app.button[1].click().run()
+
+    assert not app.exception
+    assert not app.download_button
+    assert any(
+        item.value == "Upload one or more files, then select Analyze to view a report."
+        for item in app.markdown
+    )
+
+
+def test_threshold_change_invalidates_existing_report() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+    app = AppTest.from_file(str(app_path)).run()
+
+    app.file_uploader[0].upload(
+        "limits.log",
+        b"17:38:31.0|LIMIT_USAGE_FOR_NS|(default)|Queries: 80 out of 100\n",
+        "text/plain",
+    ).run()
+    app.button[0].click().run()
+    assert app.download_button
+
+    app.number_input[0].set_value(1.0).run()
+
+    assert not app.download_button
+    assert any(
+        item.value == "Upload one or more files, then select Analyze to view a report."
+        for item in app.markdown
+    )
+
+
+def test_same_filename_with_different_content_invalidates_existing_report() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+    app = AppTest.from_file(str(app_path)).run()
+
+    app.file_uploader[0].upload(
+        "same.log", b"17:38:31.0|EXECUTION_STARTED\n", "text/plain"
+    ).run()
+    app.button[0].click().run()
+    assert app.download_button
+
+    app.file_uploader[0].upload(
+        "same.log", b"17:38:31.0|FATAL_ERROR|changed\n", "text/plain"
+    ).run()
+
+    assert not app.download_button
+    assert any(
+        item.value == "Upload one or more files, then select Analyze to view a report."
+        for item in app.markdown
+    )
+
+
+def test_reordered_uploaded_files_invalidate_existing_report() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+    app = AppTest.from_file(str(app_path)).run()
+    uploader = app.file_uploader[0]
+    uploader.upload("first.log", b"first\n").upload("second.log", b"second\n").run()
+    app.button[0].click().run()
+    assert app.download_button
+
+    uploader.clear().upload("second.log", b"second\n").upload(
+        "first.log", b"first\n"
+    ).run()
+
+    assert not app.download_button
+    assert any(
+        item.value == "Upload one or more files, then select Analyze to view a report."
+        for item in app.markdown
+    )
+
+
+def test_multiple_uploaded_files_are_analyzed_in_upload_order() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+    app = AppTest.from_file(str(app_path)).run()
+    uploader = app.file_uploader[0]
+    uploader.upload("first.log", b"first\n").upload(
+        "second.log", b"second\n"
+    ).run()
+    app.button[0].click().run()
+
+    assert not app.exception
+    assert any(metric.value == "2" for metric in app.metric if metric.label == "Sources")
+    text_values = [item.value for item in app.text]
+    assert "Source: upload-1 | Filename: first.log" in text_values
+    assert "Source: upload-2 | Filename: second.log" in text_values
+
+
+def test_ingestion_error_is_rendered_as_literal_text() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+    app = AppTest.from_file(str(app_path)).run()
+    malicious_filename = "**bold**_[link](https://example.com)_<script>alert(1)</script>.log"
+    app.file_uploader[0].upload(malicious_filename, b"\x81").run()
+    app.button[0].click().run()
+
+    assert not app.exception
+    assert [item.value for item in app.error] == [
+        "Analysis could not be completed."
+    ]
+    assert any(
+        malicious_filename in item.value
+        for item in app.text
+    )

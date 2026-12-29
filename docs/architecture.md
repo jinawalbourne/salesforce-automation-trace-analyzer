@@ -27,8 +27,10 @@ The planned core is divided into these boundaries:
   into an immutable `AnalysisReport`, a deterministic JSON-compatible mapping,
   JSON, or Markdown. It does not own analysis logic, add findings, or include
   raw log excerpts by default.
-- **UI** will contain the future Streamlit layer and will orchestrate the core;
-  Streamlit is intentionally deferred.
+- **Application orchestration** runs the existing pipeline for caller-identified
+  sources and returns an `AnalysisReport`. It is independent of Streamlit.
+- **UI** contains the Streamlit presentation layer. It renders existing report
+  values, handles local upload interaction, and does not own domain logic.
 
 ## Dependency direction
 
@@ -37,7 +39,8 @@ and application-facing core behavior, while parsing and analysis should remain
 usable directly from tests.
 
 ```text
-future UI -> reporting -> diagnostics -> analysis -> models
+Streamlit UI -> application -> reporting -> diagnostics -> analysis -> models
+             application -> ingestion -> parsing -> interpretation -> models
              reporting -> analysis
                               diagnostics -> models
                               interpretation -> models
@@ -117,6 +120,23 @@ Reports omit raw log lines by default, but structured fields and messages can
 still contain sensitive Salesforce information; reports are not sanitized.
 Reports remain local and in memory, with no persistence or external
 transmission.
+
+Milestone 6 adds a root `app.py` Streamlit entrypoint and a
+Streamlit-independent `application.py` orchestration module. The application
+accepts caller-identified paths or file-like uploads, runs ingestion, parsing,
+interpretation, and reporting, and assigns the UI's uploaded files ordinal
+source IDs such as `upload-1` and `upload-2`. Duplicate filenames remain
+distinct because filenames are metadata rather than source identity.
+
+The UI stores only the completed `AnalysisReport` and necessary error state in
+Streamlit session state. It does not use `st.cache_data` for uploads or write
+uploaded logs to disk. Invalid batches do not produce partial reports; the
+relevant typed error is shown and any previous report is cleared. Source-
+derived strings are rendered as plain text, raw log lines are not displayed by
+default, and export buttons delegate to the existing reporting serializers.
+Streamlit usage telemetry is disabled in the project configuration. The UI is
+local-only and does not add Salesforce APIs, external services, persistence,
+authentication, or causal/transaction visualization.
 
 ## Milestone 1 ingestion contract
 

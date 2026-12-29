@@ -4,13 +4,13 @@ An offline-first Python tool for understanding Salesforce automation trace logs.
 
 ## Current status
 
-The project is at Milestone 5: Reporting. The project can ingest local
+The project is at Milestone 6: Streamlit UI. The project can ingest local
 `.log` and `.txt` files or compatible file-like inputs and parse Salesforce
 debug-log envelopes while preserving source content and line ordering. It can
 also interpret parser records into evidence-backed domain events, run
 deterministic summaries, produce structured diagnostic findings, and compose
-deterministic JSON-compatible and Markdown reports. Causal analysis and the
-Streamlit UI have not yet been implemented.
+deterministic JSON-compatible and Markdown reports. A local Streamlit interface
+orchestrates the existing pipeline without moving domain logic into the UI.
 
 ## Principles
 
@@ -30,13 +30,30 @@ Streamlit UI have not yet been implemented.
   excerpts by default
 - Reports are not sanitized and may contain sensitive structured Salesforce
   information
-- Streamlit deferred until the UI milestone
+- Streamlit is a presentation-only optional dependency
+- Uploaded logs are processed locally in memory and are not written to disk by
+  the application
+
+## Local UI
+
+Install the optional UI dependency and launch the local application with:
+
+```text
+./.venv/bin/pip install -e ".[dev,ui]"
+./.venv/bin/streamlit run app.py
+```
+
+The UI accepts multiple `.log` and `.txt` files, preserves upload order, shows
+source-referenced findings and summaries, and provides JSON and Markdown
+downloads. Reports are not sanitized or anonymized; review structured fields
+and messages before sharing them.
 
 ## Development
 
 The project targets Python 3.12 or newer and uses standard `venv` and `pip`.
-Runtime functionality currently has no third-party dependencies. Pytest is an
-optional development dependency configured in `pyproject.toml`.
+Core runtime functionality has no third-party dependencies. Streamlit is an
+optional UI dependency, and pytest is an optional development dependency,
+configured in `pyproject.toml`.
 
 Once the development extra is installed, run the tests with:
 

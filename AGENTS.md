@@ -3,7 +3,7 @@
 ## Project context
 
 This repository contains an offline-first Python project for analyzing Salesforce
-automation trace logs. The current milestone is Milestone 5: Reporting.
+automation trace logs. The current milestone is Milestone 6: Streamlit UI.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
 
@@ -37,7 +37,8 @@ implementation. Before starting a task:
 ## Architecture
 
 The intended boundaries are ingestion, parsing, models, analysis, reporting,
-and a future Streamlit UI. Add a package or module only when it contains real
+application orchestration, and the implemented Streamlit UI. Add a package or
+module only when it contains real
 behavior. Keep domain logic independent of Streamlit and keep dependencies
 flowing toward simple domain models rather than toward presentation code.
 
@@ -72,6 +73,14 @@ Reporting composes existing summaries and findings without adding diagnostic
 inference, changing finding semantics, or creating raw-log excerpts by
 default. Reports may contain sensitive Salesforce information in structured
 fields and messages; they are not sanitized or anonymized.
+
+The Streamlit application is a presentation layer only. Keep the core modules
+independent of Streamlit, call the existing ingestion, parsing, interpretation,
+analysis, diagnostic, and reporting APIs, and do not duplicate domain logic in
+the UI. Process uploads locally in memory, do not write them to disk, do not
+cache raw uploads, and do not display raw log lines by default. Preserve source
+IDs, source order, evidence references, and the existing prohibition on causal,
+transaction, parent-child, and cross-log chronology inference.
 
 Ingestion validates supported extensions before reading content, handles encoding
 fallbacks explicitly, and raises typed errors for invalid, missing, unreadable,
