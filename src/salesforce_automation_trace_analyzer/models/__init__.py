@@ -20,6 +20,7 @@ from .interpretation import (
 )
 from .results import (
     AnalysisFinding,
+    AnalysisReport,
     DatabaseOperationObservation,
     DatabaseSummary,
     DiagnosticSeverity,
@@ -43,6 +44,7 @@ from .results import (
 
 __all__ = [
     "AnalysisFinding",
+    "AnalysisReport",
     "ApexDetails",
     "DatabaseOperationDetails",
     "DatabaseOperationObservation",

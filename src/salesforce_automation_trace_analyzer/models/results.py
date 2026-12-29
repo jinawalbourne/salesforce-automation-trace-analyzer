@@ -66,6 +66,22 @@ class AnalysisFinding:
 
 
 @dataclass(frozen=True, slots=True)
+class AnalysisReport:
+    """Composed Milestone 3 summaries and Milestone 4 findings."""
+
+    sources: tuple[SourceIdentity, ...]
+    event_counts: "EventCountSummary"
+    timeline: "TimelineSummary"
+    failures: "FailureSummary"
+    database_operations: "DatabaseSummary"
+    limit_usage: "LimitUsageSummary"
+    execution_context: "ExecutionContextSummary"
+    findings: tuple[AnalysisFinding, ...]
+    parser_diagnostic_count: int
+    domain_validation_issue_count: int
+
+
+@dataclass(frozen=True, slots=True)
 class EventCountSummary:
     total_records: int
     interpreted_events: int

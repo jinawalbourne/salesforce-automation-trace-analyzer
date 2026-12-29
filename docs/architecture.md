@@ -23,8 +23,10 @@ The planned core is divided into these boundaries:
 - **Analysis** performs independent, deterministic reasoning over domain models.
 - **Diagnostic analysis** converts domain evidence and existing analysis
   summaries into structured, evidence-backed findings without causal inference.
-- **Reporting** converts analysis results into presentation- or export-ready
-  structures without owning the analysis logic.
+- **Reporting** composes existing analysis summaries and diagnostic findings
+  into an immutable `AnalysisReport`, a deterministic JSON-compatible mapping,
+  JSON, or Markdown. It does not own analysis logic, add findings, or include
+  raw log excerpts by default.
 - **UI** will contain the future Streamlit layer and will orchestrate the core;
   Streamlit is intentionally deferred.
 
@@ -36,6 +38,7 @@ usable directly from tests.
 
 ```text
 future UI -> reporting -> diagnostics -> analysis -> models
+             reporting -> analysis
                               diagnostics -> models
                               interpretation -> models
 parsing -> interpretation
@@ -101,6 +104,19 @@ element failures are observed findings; high governor-limit usage is an
 with a default of 0.80. Diagnostic analysis does not emit platform-event-
 specific findings yet and does not infer causality, transactions, event pairs,
 parent-child relationships, or global chronology.
+
+Milestone 5 reporting consumes the existing six analysis summaries and the
+exact tuple returned by `diagnose_traces()` through `build_report()`. The
+report retains caller-supplied source order, separate per-source timelines,
+finding evidence, parser diagnostic counts, and domain validation issue
+counts. `report_to_dict()` performs explicit standard-library conversion;
+`report_to_json()` emits sorted-key Unicode JSON, and `report_to_markdown()`
+renders the fixed report sections with escaped source-derived text. Reporting
+does not reorder, filter, deduplicate, reinterpret, or regenerate findings.
+Reports omit raw log lines by default, but structured fields and messages can
+still contain sensitive Salesforce information; reports are not sanitized.
+Reports remain local and in memory, with no persistence or external
+transmission.
 
 ## Milestone 1 ingestion contract
 

@@ -3,7 +3,7 @@
 ## Project context
 
 This repository contains an offline-first Python project for analyzing Salesforce
-automation trace logs. The current milestone is Milestone 4: Diagnostic Analysis.
+automation trace logs. The current milestone is Milestone 5: Reporting.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
 
@@ -67,6 +67,11 @@ durations by pairing begin/end records or timestamps.
 Diagnostic findings must retain source evidence and use `INFERRED` only for
 explicitly documented threshold-based classifications. Do not deduplicate
 distinct source observations by content.
+
+Reporting composes existing summaries and findings without adding diagnostic
+inference, changing finding semantics, or creating raw-log excerpts by
+default. Reports may contain sensitive Salesforce information in structured
+fields and messages; they are not sanitized or anonymized.
 
 Ingestion validates supported extensions before reading content, handles encoding
 fallbacks explicitly, and raises typed errors for invalid, missing, unreadable,

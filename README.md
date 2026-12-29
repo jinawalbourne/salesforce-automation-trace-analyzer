@@ -4,12 +4,13 @@ An offline-first Python tool for understanding Salesforce automation trace logs.
 
 ## Current status
 
-The project is at Milestone 4: Diagnostic Analysis. The project can ingest local
+The project is at Milestone 5: Reporting. The project can ingest local
 `.log` and `.txt` files or compatible file-like inputs and parse Salesforce
 debug-log envelopes while preserving source content and line ordering. It can
 also interpret parser records into evidence-backed domain events, run
-deterministic summaries, and produce structured diagnostic findings. Causal
-analysis, reporting, and the Streamlit UI have not yet been implemented.
+deterministic summaries, produce structured diagnostic findings, and compose
+deterministic JSON-compatible and Markdown reports. Causal analysis and the
+Streamlit UI have not yet been implemented.
 
 ## Principles
 
@@ -25,6 +26,10 @@ analysis, reporting, and the Streamlit UI have not yet been implemented.
 - Preserved parser diagnostics separate from domain validation issues
 - Deterministic analysis that preserves source order without inferring causality
 - Evidence-backed diagnostic findings with explicit observed/inferred status
+- Composed reports that preserve source and finding ordering without raw log
+  excerpts by default
+- Reports are not sanitized and may contain sensitive structured Salesforce
+  information
 - Streamlit deferred until the UI milestone
 
 ## Development
