@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import fields, is_dataclass
 import hashlib
 
 import streamlit as st
 
 from salesforce_automation_trace_analyzer.application import analyze_sources
 from salesforce_automation_trace_analyzer.ingestion import IngestionError
-from salesforce_automation_trace_analyzer.models import AnalysisReport
+from salesforce_automation_trace_analyzer.models import AnalysisReport, EventDetails
 from salesforce_automation_trace_analyzer.reporting import (
     report_to_json,
     report_to_markdown,
@@ -160,6 +161,7 @@ def _render_report(report: AnalysisReport) -> None:
                 f"{entry.evidence.source_line_end} | "
                 f"{entry.disposition} | {event_type} | {timestamp}"
             )
+            st.text(f"Details: {_format_event_details(entry.details)}")
 
     st.subheader("Export")
     st.download_button(
@@ -217,10 +219,13 @@ def _render_database(report: AnalysisReport) -> None:
             f"{observation.operation or 'unknown'} | object: "
             f"{observation.object_type or 'unknown'} | rows: "
             f"{observation.rows if observation.rows is not None else 'unknown'} | "
+            f"aggregations: {observation.aggregations if observation.aggregations is not None else 'unknown'} | "
             f"{observation.evidence.source_id} lines "
             f"{observation.evidence.source_line_start}-"
             f"{observation.evidence.source_line_end}"
         )
+        if observation.query is not None:
+            st.text(f"Query/source: {observation.query}")
 
 
 def _render_limits(report: AnalysisReport) -> None:
@@ -257,6 +262,28 @@ def _render_context(report: AnalysisReport) -> None:
             f"{observation.evidence.source_line_start}-"
             f"{observation.evidence.source_line_end}"
         )
+
+
+def _format_event_details(details: EventDetails) -> str:
+    if details is None:
+        return "unknown"
+    if not is_dataclass(details):
+        return str(details)
+    values = []
+    for field in fields(details):
+        value = getattr(details, field.name)
+        if value is None or value == ():
+            continue
+        if isinstance(value, tuple):
+            value = ", ".join(
+                "; ".join(
+                    f"{nested_field.name}={getattr(metric, nested_field.name)}"
+                    for nested_field in fields(metric)
+                )
+                for metric in value
+            )
+        values.append(f"{field.name}={value}")
+    return "; ".join(values) if values else "unknown"
 
 
 def _selection_signature(

@@ -4,13 +4,16 @@ An offline-first Python tool for understanding Salesforce automation trace logs.
 
 ## Current status
 
-The project is at Milestone 6: Streamlit UI. The project can ingest local
+The project is at Milestone 7: Evidence-Rich Synchronous Trace Coverage. The
+project can ingest local
 `.log` and `.txt` files or compatible file-like inputs and parse Salesforce
 debug-log envelopes while preserving source content and line ordering. It can
 also interpret parser records into evidence-backed domain events, run
 deterministic summaries, produce structured diagnostic findings, and compose
-deterministic JSON-compatible and Markdown reports. A local Streamlit interface
-orchestrates the existing pipeline without moving domain logic into the UI.
+deterministic JSON-compatible and Markdown reports. It also preserves richer
+explicitly logged Apex, Flow, SOQL/SOSL, DML, and failure details through
+reports and the local Streamlit interface without moving domain logic into the
+UI.
 
 ## Principles
 
@@ -26,6 +29,7 @@ orchestrates the existing pipeline without moving domain logic into the UI.
 - Preserved parser diagnostics separate from domain validation issues
 - Deterministic analysis that preserves source order without inferring causality
 - Evidence-backed diagnostic findings with explicit observed/inferred status
+- Evidence-rich synchronous Apex, Flow, SOQL/SOSL, DML, and failure details
 - Composed reports that preserve source and finding ordering without raw log
   excerpts by default
 - Reports are not sanitized and may contain sensitive structured Salesforce

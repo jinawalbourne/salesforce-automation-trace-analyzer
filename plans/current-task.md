@@ -2,10 +2,10 @@
 
 ## Status
 
-Milestone 6: Streamlit UI is implemented and ready for review.
+Milestone 7: Evidence-Rich Synchronous Trace Coverage is implemented and ready
+for review.
 
-Milestones 0, 1, 2, 3, 4, and 5 are complete. No further milestone is
-planned beyond the initial local UI scope.
+Milestones 0, 1, 2, 3, 4, 5, and 6 are complete.
 
 ## Completed milestones
 
@@ -85,8 +85,40 @@ The complete pytest suite, UI smoke tests with the optional dependency,
 compile checks, package import checks, diff review, and a local Streamlit launch
 check must pass before this milestone is marked complete by the project owner.
 
+## Milestone 7: Evidence-Rich Synchronous Trace Coverage
+
+### Objective
+
+Expose more explicitly logged synchronous Apex, Flow, SOQL/SOSL, DML, and
+failure details while preserving the existing evidence and non-inference
+contracts.
+
+### Deliverables
+
+- Event-specific interpretation for the approved Apex and Flow additions.
+- Typed Apex, Flow, database, and timeline detail preservation.
+- Query/source and aggregation preservation in database summaries.
+- `tests/fixtures/salesforce/synchronous_automation_details.log`.
+- ADR 0006 and updated project documentation.
+
+### Implemented contracts
+
+- Structured details retain the event's exact source identity and line span.
+- Missing or malformed fields remain optional and can produce validation issues.
+- Reports and the UI expose structured details using existing exporters and
+  plain-text rendering.
+- No raw log excerpts, field-level DML reconstruction, stack-trace grouping,
+  causal inference, transaction reconstruction, or cross-log correlation was
+  added.
+
+### Validation
+
+The complete pytest suite, UI tests, compile checks, package import checks, and
+diff review must pass before this milestone is marked complete by the project
+owner.
+
 ## Handoff
 
-The local UI is the final planned milestone in the current roadmap. Future work
-should preserve the core/UI boundary, local processing, source evidence, and
-the prohibition on unsupported causal or transaction-level claims.
+Future work should preserve the core/UI boundary, local processing, source
+evidence, and the prohibition on unsupported causal or transaction-level
+claims.

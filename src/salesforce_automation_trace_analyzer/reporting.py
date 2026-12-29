@@ -17,7 +17,19 @@ from .analysis import (
     summarize_timeline,
 )
 from .diagnostics import diagnose_traces
-from .models import AnalysisReport, EvidenceRef, InterpretedTrace
+from .models import (
+    ApexDetails,
+    AnalysisReport,
+    DatabaseOperationDetails,
+    EventDetails,
+    EvidenceRef,
+    ExceptionDetails,
+    ExecutionContextDetails,
+    FlowDetails,
+    InterpretedTrace,
+    LimitUsageDetails,
+    PlatformEventDetails,
+)
 
 
 def build_report(
@@ -208,6 +220,8 @@ def _markdown_database(report: AnalysisReport) -> list[str]:
             f"object_type: {_markdown_optional(observation.object_type)}; "
             f"rows: {_markdown_optional(observation.rows)}; "
             f"duration: {_markdown_optional(observation.explicit_duration)}; "
+            f"aggregations: {_markdown_optional(observation.aggregations)}; "
+            f"query: {_markdown_optional(observation.query)}; "
             f"evidence: {_markdown_evidence(observation.evidence)}"
         )
     lines.append("")
@@ -278,7 +292,8 @@ def _markdown_timeline(report: AnalysisReport) -> list[str]:
                 f"{entry.evidence.source_line_end}; "
                 f"disposition: {_markdown_text(entry.disposition)}; "
                 f"event_type: {_markdown_optional(entry.event_type)}; "
-                f"timestamp: {timestamp}"
+                f"timestamp: {timestamp}; "
+                f"details: {_markdown_details(entry.details)}"
             )
         lines.append("")
     return lines
@@ -290,6 +305,71 @@ def _markdown_evidence(evidence: EvidenceRef | None) -> str:
     return (
         f"{_markdown_text(evidence.source_id)} lines "
         f"{evidence.source_line_start}-{evidence.source_line_end}"
+    )
+
+
+def _markdown_details(details: EventDetails) -> str:
+    if details is None:
+        return "unknown"
+    if isinstance(details, ApexDetails):
+        values = (
+            ("code_unit", details.code_unit),
+            ("method", details.method),
+            ("class_id", details.class_id),
+            ("type_ref", details.type_ref),
+            ("source_line", details.source_line),
+        )
+    elif isinstance(details, FlowDetails):
+        values = (
+            ("interview_id", details.interview_id),
+            ("flow_name", details.flow_name),
+            ("element_type", details.element_type),
+            ("element_name", details.element_name),
+            ("action_name", details.action_name),
+            ("message", details.message),
+            ("organization_id", details.organization_id),
+            ("definition_id", details.definition_id),
+            ("version_id", details.version_id),
+        )
+    elif isinstance(details, DatabaseOperationDetails):
+        values = (
+            ("operation", details.operation),
+            ("object_type", details.object_type),
+            ("rows", details.rows),
+            ("explicit_duration", details.explicit_duration),
+            ("query", details.query),
+            ("aggregations", details.aggregations),
+        )
+    elif isinstance(details, ExceptionDetails):
+        values = (
+            ("exception_type", details.exception_type),
+            ("message", details.message),
+        )
+    elif isinstance(details, ExecutionContextDetails):
+        values = (
+            ("user_id", details.user_id),
+            ("username", details.username),
+            ("timezone", details.timezone),
+            ("log_level", details.log_level),
+            ("message", details.message),
+        )
+    elif isinstance(details, PlatformEventDetails):
+        values = (
+            ("event_name", details.event_name),
+            ("operation", details.operation),
+        )
+    elif isinstance(details, LimitUsageDetails):
+        metrics = ", ".join(
+            f"{_markdown_text(metric.name)}="
+            f"{_markdown_optional(metric.used)}/"
+            f"{_markdown_optional(metric.limit)}"
+            for metric in details.metrics
+        )
+        return f"metrics: {metrics or 'unknown'}"
+    else:  # pragma: no cover - EventDetails is a closed type alias
+        return "unknown"
+    return "; ".join(
+        f"{name}: {_markdown_optional(value)}" for name, value in values
     )
 
 

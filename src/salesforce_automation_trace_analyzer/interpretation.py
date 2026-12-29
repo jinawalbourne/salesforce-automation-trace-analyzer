@@ -84,29 +84,66 @@ def _interpret_record(record: TraceRecord, source_id: str) -> RecordInterpretati
         timestamp=_timestamp(record),
         details=_details(record),
     )
+    issues = list(_record_issues(record, evidence))
+    disposition = (
+        RecordDisposition.INCOMPLETE_EVENT if issues else RecordDisposition.INTERPRETED_EVENT
+    )
+    return RecordInterpretation(evidence, disposition, event, tuple(issues))
+
+
+_NO_PAYLOAD_EVENTS = {
+    "EXECUTION_STARTED",
+    "EXECUTION_FINISHED",
+    "CODE_UNIT_FINISHED",
+    "FLOW_START_INTERVIEW_END",
+    "FLOW_ELEMENT_END",
+    "DML_END",
+    "SOQL_EXECUTE_END",
+    "SOSL_EXECUTE_END",
+    "QUERY_MORE_END",
+    "EVENT_SERVICE_PUB_END",
+    "EVENT_SERVICE_SUB_END",
+}
+
+_FLOW_REQUIRED_PARTS = {
+    "FLOW_CREATE_INTERVIEW_BEGIN": 3,
+    "FLOW_CREATE_INTERVIEW_END": 2,
+    "FLOW_CREATE_INTERVIEW_ERROR": 4,
+    "FLOW_START_INTERVIEW_BEGIN": 2,
+    "FLOW_START_INTERVIEW_END": 2,
+    "FLOW_ELEMENT_BEGIN": 3,
+    "FLOW_ELEMENT_END": 3,
+    "FLOW_ELEMENT_ERROR": 3,
+    "FLOW_ELEMENT_FAULT": 3,
+}
+
+
+def _record_issues(
+    record: TraceRecord, evidence: EvidenceRef
+) -> tuple[DomainValidationIssue, ...]:
+    event_type = record.event_type or ""
     issues: list[DomainValidationIssue] = []
-    if record.payload is None and record.event_type not in {
-        "EXECUTION_STARTED",
-        "EXECUTION_FINISHED",
-        "CODE_UNIT_FINISHED",
-        "FLOW_START_INTERVIEW_END",
-        "FLOW_ELEMENT_END",
-        "DML_END",
-        "SOQL_EXECUTE_END",
-        "SOSL_EXECUTE_END",
-        "QUERY_MORE_END",
-        "EVENT_SERVICE_PUB_END",
-        "EVENT_SERVICE_SUB_END",
-    }:
+    if record.payload is None and event_type not in _NO_PAYLOAD_EVENTS:
         issues.append(
             DomainValidationIssue(
                 evidence, "MISSING_PAYLOAD", "The recognized event has no payload."
             )
         )
-    disposition = (
-        RecordDisposition.INCOMPLETE_EVENT if issues else RecordDisposition.INTERPRETED_EVENT
-    )
-    return RecordInterpretation(evidence, disposition, event, tuple(issues))
+
+    required_parts = _FLOW_REQUIRED_PARTS.get(event_type)
+    if required_parts is not None and record.payload is not None:
+        parts = record.payload.split("|")
+        if len(parts) < required_parts or any(
+            not parts[index] for index in range(min(len(parts), required_parts))
+        ):
+            issues.append(
+                DomainValidationIssue(
+                    evidence,
+                    "INCOMPLETE_FLOW_PAYLOAD",
+                    f"{event_type} has fewer than {required_parts} complete payload fields.",
+                )
+            )
+    return tuple(issues)
 
 
 def _timestamp(record: TraceRecord) -> DomainTimestamp | None:
@@ -133,7 +170,7 @@ def _details(record: TraceRecord):
     if category.value == "flow":
         return _flow_details(record.event_type or "", parts)
     if category.value == "database":
-        return _database_details(record.event_type or "", parts)
+        return _database_details(record.event_type or "", parts, record.payload)
     if category.value == "exception":
         return _exception_details(record)
     if category.value == "governor_limit":
@@ -154,15 +191,68 @@ def _apex_details(event_type: str, parts: list[str]) -> ApexDetails:
     source_line = _integer_after_prefix(parts, "[")
     values = [part for part in parts if part and not part.startswith("[")]
     if event_type.startswith("CODE_UNIT"):
-        return ApexDetails(code_unit=values[-1] if values else None, source_line=source_line)
+        return ApexDetails(
+            code_unit=values[0] if values else None,
+            type_ref=values[1] if len(values) > 1 else None,
+            source_line=source_line,
+        )
+    if event_type.startswith("SYSTEM_CONSTRUCTOR"):
+        return ApexDetails(
+            method=values[0] if values else None,
+            source_line=source_line,
+        )
+    if event_type.startswith("CONSTRUCTOR"):
+        return ApexDetails(
+            class_id=values[0] if values else None,
+            method=values[1] if len(values) > 1 else None,
+            type_ref=values[2] if len(values) > 2 else None,
+            source_line=source_line,
+        )
     return ApexDetails(
         class_id=values[0] if len(values) > 1 else None,
         method=values[-1] if values else None,
+        type_ref=values[2] if len(values) > 2 else None,
         source_line=source_line,
     )
 
 
 def _flow_details(event_type: str, parts: list[str]) -> FlowDetails:
+    if event_type == "FLOW_CREATE_INTERVIEW_BEGIN":
+        return FlowDetails(
+            organization_id=_part(parts, 0),
+            definition_id=_part(parts, 1),
+            version_id=_part(parts, 2),
+        )
+    if event_type == "FLOW_CREATE_INTERVIEW_END":
+        return FlowDetails(
+            interview_id=_part(parts, 0),
+            flow_name=_part(parts, 1),
+        )
+    if event_type == "FLOW_CREATE_INTERVIEW_ERROR":
+        return FlowDetails(
+            message=_part(parts, 0),
+            organization_id=_part(parts, 1),
+            definition_id=_part(parts, 2),
+            version_id=_part(parts, 3),
+        )
+    if event_type in {"FLOW_START_INTERVIEW_BEGIN", "FLOW_START_INTERVIEW_END"}:
+        return FlowDetails(
+            interview_id=_part(parts, 0),
+            flow_name=_part(parts, 1),
+        )
+    if event_type in {"FLOW_ELEMENT_BEGIN", "FLOW_ELEMENT_END"}:
+        return FlowDetails(
+            interview_id=_part(parts, 0),
+            element_type=_part(parts, 1),
+            element_name=_part(parts, 2),
+        )
+    if event_type in {"FLOW_ELEMENT_ERROR", "FLOW_ELEMENT_FAULT"}:
+        return FlowDetails(
+            message=_part(parts, 0),
+            element_type=_part(parts, 1),
+            element_name=_part(parts, 2),
+        )
+
     values = [part for part in parts if part]
     return FlowDetails(
         interview_id=values[0] if values else None,
@@ -174,20 +264,38 @@ def _flow_details(event_type: str, parts: list[str]) -> FlowDetails:
     )
 
 
-def _database_details(event_type: str, parts: list[str]) -> DatabaseOperationDetails:
+def _database_details(
+    event_type: str, parts: list[str], payload: str | None
+) -> DatabaseOperationDetails:
     values = [part for part in parts if part]
     fields: dict[str, str] = {}
     for value in values:
         if ":" in value:
             key, _, item = value.partition(":")
             fields[key.strip().lower()] = item.strip()
+    query = _database_query(event_type, payload)
     return DatabaseOperationDetails(
         operation=fields.get("op"),
         object_type=fields.get("type"),
         rows=_integer(fields.get("rows")),
         explicit_duration=_integer(fields.get("duration")),
-        query=(values[-1] if event_type.endswith("_BEGIN") and values else None),
+        query=query,
+        aggregations=_integer(fields.get("aggregations")),
     )
+
+
+def _database_query(event_type: str, payload: str | None) -> str | None:
+    if payload is None or event_type not in {"SOQL_EXECUTE_BEGIN", "SOSL_EXECUTE_BEGIN"}:
+        return None
+
+    remainder = payload
+    first, separator, rest = remainder.partition("|")
+    if first.startswith("[") and first.endswith("]") and separator:
+        remainder = rest
+    if remainder.lower().startswith("aggregations:"):
+        _, separator, rest = remainder.partition("|")
+        remainder = rest if separator else ""
+    return remainder or None
 
 
 def _exception_details(record: TraceRecord) -> ExceptionDetails:
@@ -221,6 +329,12 @@ def _integer_after_prefix(values: list[str], prefix: str) -> int | None:
         if value.startswith(prefix) and value.endswith("]"):
             return _integer(value[1:-1])
     return None
+
+
+def _part(values: list[str], index: int) -> str | None:
+    if index >= len(values) or values[index] == "":
+        return None
+    return values[index]
 
 
 def _integer(value: str | None) -> int | None:

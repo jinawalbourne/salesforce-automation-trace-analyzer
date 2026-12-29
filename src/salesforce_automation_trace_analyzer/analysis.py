@@ -81,6 +81,7 @@ def summarize_timeline(traces: Sequence[InterpretedTrace]) -> TimelineSummary:
                 record.disposition.value,
                 record.event.event_type if record.event else None,
                 record.event.timestamp if record.event else None,
+                record.event.details if record.event else None,
             )
             for record in trace.records
         )
@@ -114,7 +115,18 @@ def summarize_database_operations(traces: Sequence[InterpretedTrace]) -> Databas
             if event is None or not isinstance(event.details, DatabaseOperationDetails):
                 continue
             details = event.details
-            observations.append(DatabaseOperationObservation(record.evidence, event.event_type, details.operation, details.object_type, details.rows, details.explicit_duration))
+            observations.append(
+                DatabaseOperationObservation(
+                    record.evidence,
+                    event.event_type,
+                    details.operation,
+                    details.object_type,
+                    details.rows,
+                    details.explicit_duration,
+                    details.query,
+                    details.aggregations,
+                )
+            )
     return DatabaseSummary(tuple(observations))
 
 

@@ -3,7 +3,8 @@
 ## Project context
 
 This repository contains an offline-first Python project for analyzing Salesforce
-automation trace logs. The current milestone is Milestone 6: Streamlit UI.
+automation trace logs. The current milestone is Milestone 7: Evidence-Rich
+Synchronous Trace Coverage.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
 
@@ -85,6 +86,13 @@ transaction, parent-child, and cross-log chronology inference.
 Ingestion validates supported extensions before reading content, handles encoding
 fallbacks explicitly, and raises typed errors for invalid, missing, unreadable,
 or undecodable inputs.
+
+Milestone 7 may extend the approved synchronous Apex, Flow, SOQL/SOSL, DML, and
+failure detail models. Extracted fields must be directly present in the source,
+remain optional when absent, retain the event evidence reference, and use
+observed status. Do not infer field updates, call hierarchy, Flow paths,
+transactions, or relationships from timestamps or proximity. Query text and
+structured messages may be sensitive and must continue to be rendered safely.
 
 ## Development and testing
 

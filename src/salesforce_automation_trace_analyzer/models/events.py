@@ -25,6 +25,7 @@ class ApexDetails:
     method: str | None = None
     class_id: str | None = None
     source_line: int | None = None
+    type_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +36,9 @@ class FlowDetails:
     element_name: str | None = None
     action_name: str | None = None
     message: str | None = None
+    organization_id: str | None = None
+    definition_id: str | None = None
+    version_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +48,7 @@ class DatabaseOperationDetails:
     rows: int | None = None
     explicit_duration: int | None = None
     query: str | None = None
+    aggregations: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

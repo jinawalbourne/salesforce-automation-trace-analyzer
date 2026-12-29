@@ -6,7 +6,7 @@ from types import MappingProxyType
 from typing import Mapping
 
 from .evidence import DomainTimestamp, EvidenceRef, EvidenceStatus, SourceIdentity
-from .events import ExecutionContextDetails, LimitMetric
+from .events import EventDetails, ExecutionContextDetails, LimitMetric
 
 
 class FindingSeverity(str, Enum):
@@ -98,6 +98,7 @@ class TimelineEntry:
     disposition: str
     event_type: str | None
     timestamp: DomainTimestamp | None
+    details: EventDetails = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +133,8 @@ class DatabaseOperationObservation:
     object_type: str | None
     rows: int | None
     explicit_duration: int | None
+    query: str | None = None
+    aggregations: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

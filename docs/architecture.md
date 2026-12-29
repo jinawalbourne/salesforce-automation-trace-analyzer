@@ -8,7 +8,7 @@ and human-readable reports.
 
 ## Boundaries
 
-The planned core is divided into these boundaries:
+The core is divided into these boundaries:
 
 - **Ingestion** accepts local `.log` and `.txt` paths or compatible file-like
   inputs and produces an in-memory raw input representation. It does not call
@@ -137,6 +137,21 @@ default, and export buttons delegate to the existing reporting serializers.
 Streamlit usage telemetry is disabled in the project configuration. The UI is
 local-only and does not add Salesforce APIs, external services, persistence,
 authentication, or causal/transaction visualization.
+
+Milestone 7 extends the existing synchronous event interpretation without
+changing the pipeline boundaries. Approved Apex, Flow, SOQL/SOSL, DML, and
+failure details remain typed fields on existing domain events. Timeline entries
+carry those typed details and database observations retain explicitly logged
+query/source text and aggregation counts. Event-specific payload layouts are
+used; missing or malformed fields remain optional and can produce domain
+validation issues.
+
+All Milestone 7 details are observed evidence tied to the event's source span.
+The milestone does not infer field-level DML changes, call hierarchy, Flow
+paths, stack-trace grouping, transaction relationships, or cross-log
+correlation. Query text and structured messages may contain sensitive
+information, so reports remain unsanitized and raw log lines remain excluded by
+default.
 
 ## Milestone 1 ingestion contract
 

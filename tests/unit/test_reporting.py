@@ -122,6 +122,52 @@ def test_json_preserves_enums_tuples_options_timestamps_and_evidence() -> None:
     assert serialized.index('"database_operations"') < serialized.index('"findings"')
 
 
+def test_json_and_markdown_preserve_structured_event_details() -> None:
+    report = build_report(
+        (
+            _trace(
+                "17:38:31.0|CODE_UNIT_STARTED|[EXTERNAL]|Account trigger|__sfdc_trigger/AccountTrigger\n"
+                "17:38:31.1|SOQL_EXECUTE_BEGIN|[1]|Aggregations:1|SELECT Id FROM Account\n",
+                "details",
+            ),
+        )
+    )
+
+    payload = report_to_dict(report)
+    entries = payload["timeline"]["sources"][0]["entries"]
+    assert entries[0]["details"]["code_unit"] == "Account trigger"
+    assert entries[0]["details"]["type_ref"] == "__sfdc_trigger/AccountTrigger"
+    assert entries[0]["evidence"]["source_id"] == "details"
+    assert entries[0]["evidence"]["source_line_start"] == 1
+    assert entries[1]["details"]["query"] == "SELECT Id FROM Account"
+    assert entries[1]["details"]["aggregations"] == 1
+
+    markdown = report_to_markdown(report)
+    assert "code_unit: Account trigger" in markdown
+    assert "type_ref: \\_\\_sfdc\\_trigger/AccountTrigger" in markdown
+    assert "query: SELECT Id FROM Account" in markdown
+    assert "aggregations: 1" in markdown
+
+
+def test_json_and_markdown_preserve_query_with_embedded_pipe() -> None:
+    report = build_report(
+        (
+            _trace(
+                "17:38:31.0|SOQL_EXECUTE_BEGIN|[1]|Aggregations:1|SELECT Id FROM Account WHERE Name = 'A|B'\n",
+                "query-pipe",
+            ),
+        )
+    )
+
+    payload = report_to_dict(report)
+    expected = "SELECT Id FROM Account WHERE Name = 'A|B'"
+    assert payload["database_operations"]["observations"][0]["query"] == expected
+    assert payload["timeline"]["sources"][0]["entries"][0]["details"]["query"] == expected
+    assert "query: SELECT Id FROM Account WHERE Name = 'A\\|B'" in report_to_markdown(
+        report
+    )
+
+
 def test_unsupported_report_values_raise_type_error() -> None:
     report = build_report(_report_traces())
     bad_finding = replace(report.findings[0], message=object())

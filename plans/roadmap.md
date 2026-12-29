@@ -35,3 +35,9 @@ separate from core analysis.
 
 Add the Streamlit interface after the core ingestion, parsing, analysis, and
 reporting behavior is stable and testable.
+
+## Milestone 7: Evidence-Rich Synchronous Trace Coverage
+
+Improve deterministic interpretation and presentation of explicitly logged
+synchronous Apex, Flow, SOQL/SOSL, DML, exception, and failure details without
+inferring execution relationships or reconstructing transactions.

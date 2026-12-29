@@ -148,3 +148,24 @@ def test_ingestion_error_is_rendered_as_literal_text() -> None:
         malicious_filename in item.value
         for item in app.text
     )
+
+
+def test_app_renders_structured_synchronous_details_as_plain_text() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+    app = AppTest.from_file(str(app_path)).run()
+    app.file_uploader[0].upload(
+        "details.log",
+        (
+            b"17:38:31.0|CODE_UNIT_STARTED|[EXTERNAL]|Account trigger|__sfdc_trigger/AccountTrigger\n"
+            b"17:38:31.1|FLOW_ELEMENT_BEGIN|301|Assignment|Set Status\n"
+            b"17:38:31.2|SOQL_EXECUTE_BEGIN|[1]|Aggregations:1|SELECT Id FROM Account\n"
+        ),
+        "text/plain",
+    ).run()
+    app.button[0].click().run()
+
+    text_values = [item.value for item in app.text]
+    assert any("code_unit=Account trigger" in value for value in text_values)
+    assert any("element_name=Set Status" in value for value in text_values)
+    assert any("aggregations=1" in value for value in text_values)
+    assert "Query/source: SELECT Id FROM Account" in text_values

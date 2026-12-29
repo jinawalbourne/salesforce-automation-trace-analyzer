@@ -28,3 +28,4 @@ htmlcov/
 .env
 .env.*
 *.log
+!tests/fixtures/salesforce/synchronous_automation_details.log

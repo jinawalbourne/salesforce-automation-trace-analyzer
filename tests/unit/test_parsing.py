@@ -178,6 +178,39 @@ def test_recognizes_exceptions_context_and_platform_event_boundaries() -> None:
     )
 
 
+def test_recognizes_milestone_7_synchronous_event_additions() -> None:
+    parsed = _parse_fixture("synchronous_automation_details.log")
+
+    assert [record.event_type for record in parsed.records] == [
+        "EXECUTION_STARTED",
+        "CODE_UNIT_STARTED",
+        "METHOD_ENTRY",
+        "CONSTRUCTOR_ENTRY",
+        "CONSTRUCTOR_EXIT",
+        "FLOW_CREATE_INTERVIEW_BEGIN",
+        "FLOW_CREATE_INTERVIEW_END",
+        "FLOW_START_INTERVIEW_BEGIN",
+        "FLOW_ELEMENT_BEGIN",
+        "SOQL_EXECUTE_BEGIN",
+        "SOQL_EXECUTE_END",
+        "SOSL_EXECUTE_BEGIN",
+        "SOSL_EXECUTE_END",
+        "DML_BEGIN",
+        "DML_END",
+        "FLOW_ELEMENT_FAULT",
+        "EXCEPTION_THROWN",
+        "FLOW_START_INTERVIEW_END",
+        "METHOD_EXIT",
+        "CODE_UNIT_FINISHED",
+        "EXECUTION_FINISHED",
+    ]
+    assert all(
+        record.classification is RecordClassification.RECOGNIZED
+        for record in parsed.records
+    )
+    assert "".join(record.raw_text for record in parsed.records) == parsed.source.content
+
+
 def test_preserves_pipe_characters_in_raw_payload() -> None:
     parsed = _parse_fixture("exceptions_and_context.log")
 

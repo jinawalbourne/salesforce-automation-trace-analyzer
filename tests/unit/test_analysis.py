@@ -117,6 +117,32 @@ def test_database_and_limit_summaries_use_only_explicit_fields() -> None:
     assert limits.observations[0].metrics[0].limit == 100
 
 
+def test_database_and_timeline_summaries_preserve_structured_details() -> None:
+    trace = _trace(
+        "17:38:31.0|SOQL_EXECUTE_BEGIN|[1]|Aggregations:2|SELECT Id FROM Account\n"
+        "17:38:31.1|SOQL_EXECUTE_END|[1]|Rows:3|Duration:4\n",
+        "details",
+    )
+
+    database = summarize_database_operations([trace])
+    timeline = summarize_timeline([trace])
+
+    assert database.observations[0].query == "SELECT Id FROM Account"
+    assert database.observations[0].aggregations == 2
+    assert timeline.sources[0].entries[0].details is trace.events[0].details
+
+
+def test_database_summary_preserves_query_with_embedded_pipe() -> None:
+    trace = _trace(
+        "17:38:31.0|SOQL_EXECUTE_BEGIN|[1]|Aggregations:0|SELECT Id FROM Account WHERE Name = 'A|B'\n",
+        "query-pipe",
+    )
+
+    assert summarize_database_operations([trace]).observations[0].query == (
+        "SELECT Id FROM Account WHERE Name = 'A|B'"
+    )
+
+
 def test_execution_context_summary_retains_observed_context_only() -> None:
     trace = _trace(
         "17:38:31.0|USER_INFO|[EXTERNAL]|005|user@example.invalid|(GMT-08:00) PST\n",
