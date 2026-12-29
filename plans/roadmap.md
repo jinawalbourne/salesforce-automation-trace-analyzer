@@ -21,12 +21,17 @@ lines with diagnostics instead of silently dropping them.
 Formalize the trace/event dataclasses and implement independently testable
 analysis operations.
 
-## Milestone 4: Reporting
+## Milestone 4: Diagnostic Analysis
+
+Produce deterministic, evidence-backed diagnostic findings from interpreted
+trace records without causal, transaction, or cross-log inference.
+
+## Milestone 5: Reporting
 
 Produce structured and human-readable analysis results while keeping reporting
 separate from core analysis.
 
-## Milestone 5: Streamlit UI
+## Milestone 6: Streamlit UI
 
 Add the Streamlit interface after the core ingestion, parsing, analysis, and
 reporting behavior is stable and testable.

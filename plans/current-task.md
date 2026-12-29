@@ -2,9 +2,9 @@
 
 ## Status
 
-Milestone 3: Domain Models and Analysis is implemented and ready for review.
+Milestone 4: Diagnostic Analysis is implemented and ready for review.
 
-Milestones 0, 1, and 2 are complete. Milestone 4 is the next planned
+Milestones 0, 1, 2, and 3 are complete. Milestone 5 is the next planned
 milestone.
 
 ## Completed milestones
@@ -25,44 +25,48 @@ Implemented lossless parsing from `IngestedLog` to `ParsedTrace`, including
 recognized, unknown, malformed, and unstructured records; source locations;
 timestamps; raw payload preservation; and non-fatal diagnostics.
 
-## Milestone 3: Domain Models and Analysis
+### Milestone 3: Domain Models and Analysis
+
+Implemented parser-independent domain models, source-line evidence references,
+diagnostic preservation, complete record accountability, duplicate source ID
+validation, immutable result models, and six deterministic analysis operations.
+
+## Milestone 4: Diagnostic Analysis
 
 ### Objective
 
-Provide parser-independent domain models and a small deterministic analysis
-foundation while preserving complete parser-record accountability and raw
-evidence resolution through source references.
+Produce structured, evidence-backed diagnostic findings from interpreted traces
+without causal, transaction, parent-child, event-pairing, or cross-log
+inference.
 
 ### Deliverables
 
-- `src/salesforce_automation_trace_analyzer/models/`
-- `src/salesforce_automation_trace_analyzer/interpretation.py`
-- `src/salesforce_automation_trace_analyzer/analysis.py`
-- `tests/unit/test_models.py`
-- `tests/unit/test_interpretation.py`
-- `tests/unit/test_analysis.py`
-- `docs/decisions/0002-domain-model-and-analysis-contract.md`
+- `src/salesforce_automation_trace_analyzer/diagnostics.py`
+- `tests/unit/test_diagnostics.py`
+- `docs/decisions/0003-diagnostic-analysis-contract.md`
+- Updated finding model and project documentation
 
 ### Implemented contracts
 
-- `interpret_trace(parsed, source=...)` creates exactly one interpretation
-  entry per parser record.
-- Domain models use caller-supplied source IDs and line-based evidence refs;
-  raw source text remains in the parsed source.
-- Evidence status is separate from execution outcome.
-- Six deterministic operations summarize counts, timelines, failures, database
-  operations, limit usage, and execution context.
-- Analysis preserves caller source order and physical record order, rejects
-  duplicate source IDs, and does not infer causality, chronology across logs,
-  transactions, parent-child relationships, or durations.
+- `diagnose_traces()` returns a tuple of `AnalysisFinding` objects.
+- Findings have machine-readable `FindingCode` values.
+- Parser diagnostics and domain validation issues are emitted exactly once and
+  remain distinct.
+- Explicit exceptions, fatal errors, and Flow element failures retain their
+  evidence-backed observed semantics.
+- High governor-limit findings use valid explicit metrics, a configurable
+  inclusive threshold from 0.0 through 1.0, and `EvidenceStatus.INFERRED`.
+- Findings preserve caller source order, physical line order, and same-line
+  priority without broad content-based deduplication.
+- Platform-event-specific findings remain deferred.
 
 ### Validation
 
-The complete pytest suite and package compilation checks must pass before this
-milestone is marked complete by the project owner.
+The complete pytest suite, compile checks, package import checks, and diff
+review must pass before this milestone is marked complete by the project owner.
 
-## Handoff to Milestone 4
+## Handoff to Milestone 5
 
-Reporting may resolve `EvidenceRef` values through the retained `ParsedTrace`
-objects or an equivalent source registry. Reporting should not add causal
-claims or change the parser's lossless contract.
+Reporting may consume diagnostic findings and resolve their `EvidenceRef`
+values through retained `ParsedTrace` objects or an equivalent source registry.
+Reporting should not add causal claims or change the lossless parser contract.

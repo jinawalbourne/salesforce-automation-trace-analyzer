@@ -3,8 +3,7 @@
 ## Project context
 
 This repository contains an offline-first Python project for analyzing Salesforce
-automation trace logs. The current milestone is Milestone 3: Domain Models and
-Analysis.
+automation trace logs. The current milestone is Milestone 4: Diagnostic Analysis.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
 
@@ -58,10 +57,16 @@ Parser diagnostics must remain accessible after interpretation with their code,
 message, severity, source identity, and exact source span. Parser diagnostics
 describe parsing; domain validation issues describe interpretation-level
 incompleteness and are kept separate.
-Keep evidence status separate from execution outcome, and do not use inferred
-evidence in the initial analysis operations. Do not infer causality,
+Keep evidence status separate from execution outcome. Milestone 3 deterministic
+summary operations use observed evidence only; Milestone 4 diagnostics may use
+documented, evidence-backed `INFERRED` classifications such as the
+high-governor-limit threshold finding. Do not infer causality,
 transactions, parent-child relationships, chronology across sources, or event
 durations by pairing begin/end records or timestamps.
+
+Diagnostic findings must retain source evidence and use `INFERRED` only for
+explicitly documented threshold-based classifications. Do not deduplicate
+distinct source observations by content.
 
 Ingestion validates supported extensions before reading content, handles encoding
 fallbacks explicitly, and raises typed errors for invalid, missing, unreadable,

@@ -21,6 +21,8 @@ The planned core is divided into these boundaries:
 - **Interpretation** adapts parser records into parser-independent domain events
   and retains one evidence reference for every parser record.
 - **Analysis** performs independent, deterministic reasoning over domain models.
+- **Diagnostic analysis** converts domain evidence and existing analysis
+  summaries into structured, evidence-backed findings without causal inference.
 - **Reporting** converts analysis results into presentation- or export-ready
   structures without owning the analysis logic.
 - **UI** will contain the future Streamlit layer and will orchestrate the core;
@@ -33,7 +35,8 @@ and application-facing core behavior, while parsing and analysis should remain
 usable directly from tests.
 
 ```text
-future UI -> reporting -> analysis -> models
+future UI -> reporting -> diagnostics -> analysis -> models
+                              diagnostics -> models
                               interpretation -> models
 parsing -> interpretation
 ingestion -> raw input
@@ -87,6 +90,17 @@ or durations from paired events or timestamp proximity.
 `count_events` reports `interpreted_events` as all records containing a
 `DomainEvent`, including incomplete events. Its `complete_events` and
 `incomplete_events` fields distinguish those cases explicitly.
+
+Milestone 4 diagnostic analysis exposes `diagnose_traces()` and returns a tuple
+of `AnalysisFinding` objects. Findings preserve caller source order, physical
+line order, and same-line priority. Parser diagnostics and domain validation
+issues are emitted separately. Explicit exceptions, fatal errors, and Flow
+element failures are observed findings; high governor-limit usage is an
+`INFERRED` threshold classification based only on valid explicit `used` and
+`limit` values. The threshold is finite and inclusive from 0.0 through 1.0,
+with a default of 0.80. Diagnostic analysis does not emit platform-event-
+specific findings yet and does not infer causality, transactions, event pairs,
+parent-child relationships, or global chronology.
 
 ## Milestone 1 ingestion contract
 

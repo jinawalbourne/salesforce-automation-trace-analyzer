@@ -22,6 +22,16 @@ class DiagnosticSeverity(str, Enum):
     WARNING = "WARNING"
 
 
+class FindingCode(str, Enum):
+    PARSER_DIAGNOSTIC = "PARSER_DIAGNOSTIC"
+    DOMAIN_VALIDATION_ISSUE = "DOMAIN_VALIDATION_ISSUE"
+    INCOMPLETE_EVENT = "INCOMPLETE_EVENT"
+    EXPLICIT_EXCEPTION = "EXPLICIT_EXCEPTION"
+    EXPLICIT_FATAL_ERROR = "EXPLICIT_FATAL_ERROR"
+    FLOW_ELEMENT_FAILURE = "FLOW_ELEMENT_FAILURE"
+    HIGH_LIMIT_USAGE = "HIGH_LIMIT_USAGE"
+
+
 class ExecutionOutcome(str, Enum):
     SUCCESS = "SUCCESS"
     FAILED = "FAILED"
@@ -48,6 +58,7 @@ class DomainDiagnostic:
 
 @dataclass(frozen=True, slots=True)
 class AnalysisFinding:
+    code: FindingCode
     evidence: EvidenceRef | None
     message: str
     severity: FindingSeverity
