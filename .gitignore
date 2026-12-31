@@ -29,3 +29,8 @@ htmlcov/
 .env.*
 *.log
 !tests/fixtures/salesforce/synchronous_automation_details.log
+!tests/fixtures/salesforce/basic_events.log
+!tests/fixtures/salesforce/exceptions_and_context.log
+!tests/fixtures/salesforce/flow_database_and_limits.log
+!tests/fixtures/salesforce/multiline_content.log
+!tests/fixtures/salesforce/unknown_malformed_and_unstructured.log

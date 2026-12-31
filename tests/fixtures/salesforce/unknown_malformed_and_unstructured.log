@@ -1,0 +1,8 @@
+Debug log header for a synthetic transaction
+
+17:38:35.0 (4010000)|CUSTOM_EVENT|future payload
+99:99:99.000 (4011000)|USER_DEBUG|[20]|DEBUG|invalid clock value
+17:38:35.2 (4012000)||payload without an event identifier
+17:38:35.3
+not-a-timestamp|USER_DEBUG|[20]|DEBUG|missing timestamp structure
+ordinary text with no event envelope

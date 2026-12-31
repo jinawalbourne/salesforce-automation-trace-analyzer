@@ -1,0 +1,4 @@
+17:38:36.0 (5010000)|FATAL_ERROR|System.Exception: first line
+stack trace line one
+stack trace line two
+17:38:36.1 (5011000)|EXECUTION_FINISHED

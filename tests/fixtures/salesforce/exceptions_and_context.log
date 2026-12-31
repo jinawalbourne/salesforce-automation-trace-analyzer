@@ -1,0 +1,8 @@
+17:38:34.0 (3010000)|USER_INFO|[EXTERNAL]|005000000000001|user@example.invalid|(GMT-08:00) Pacific Standard Time
+17:38:34.1 (3011000)|USER_DEBUG|[20]|DEBUG|message with | pipe characters
+17:38:34.2 (3012000)|EXCEPTION_THROWN|[21]|System.NullPointerException: Attempt to de-reference a null object
+17:38:34.3 (3013000)|FATAL_ERROR|System.NullPointerException: Attempt to de-reference a null object
+17:38:34.4 (3014000)|EVENT_SERVICE_PUB_BEGIN|PlatformEvent__e
+17:38:34.5 (3015000)|EVENT_SERVICE_PUB_END|PlatformEvent__e
+17:38:34.6 (3016000)|EVENT_SERVICE_SUB_BEGIN|PlatformEvent__e|subscribe
+17:38:34.7 (3017000)|EVENT_SERVICE_SUB_END|PlatformEvent__e|subscribe
