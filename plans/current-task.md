@@ -2,11 +2,10 @@
 
 ## Status
 
-Milestones 0, 1, 2, 3, 4, 5, 6, 7, and 8A are complete.
+Milestones 0, 1, 2, 3, 4, 5, 6, 7, 8A, and 8B-1 are complete.
 
-Milestone 8A: Generic Event Monitoring CSV Infrastructure is approved. The next
-milestone is 8B; its scope is not yet defined or approved, so no implementation
-work is active.
+Milestone 8B-1: ApexExecution interpretation is approved. No later 8B work is
+defined or approved, so no implementation work is active.
 
 ## Completed milestones
 
@@ -152,6 +151,40 @@ Event Monitoring work.
 - Memory use can substantially exceed file size; measured only on synthetic
   files (ADR 0007).
 - UTF-16 input without a byte-order mark can decode as UTF-8 without an error.
+
+### Validation
+
+Approved by the project owner and complete.
+
+## Milestone 8B-1: ApexExecution Interpretation
+
+### Objective
+
+Interpret ApexExecution Event Monitoring records on top of Milestone 8A, keeping
+raw values and source evidence.
+
+### Deliverables
+
+- `src/salesforce_automation_trace_analyzer/event_monitoring_schemas.py`
+- `src/salesforce_automation_trace_analyzer/event_monitoring_interpretation.py`
+- `src/salesforce_automation_trace_analyzer/models/event_monitoring.py`
+- `tests/unit/test_event_monitoring_schemas.py`
+- `tests/unit/test_event_monitoring_interpretation.py`
+- Invented fixtures under `tests/fixtures/csv/apex_execution/`
+- ADR 0008 and updated project documentation.
+
+### Known limitations
+
+- Value forms were observed in one small export; the second export found in the
+  org has not been profiled.
+- No Boolean literal for true is known, so only `0` is accepted.
+- The meaning of `QUIDDITY` `P` before API version 63.0 is not recorded.
+- QueuedExecution is out of scope; its schema is not verified.
+- `repr` of the Milestone 8A objects shows raw values.
+- Interpretation can add substantial memory on top of the parsed result
+  (ADR 0008).
+- `.gitignore` does not exclude `*.csv`; keep real exports outside the
+  repository.
 
 ### Validation
 

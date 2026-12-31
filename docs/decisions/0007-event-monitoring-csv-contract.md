@@ -107,8 +107,9 @@ unchanged.
   `tracemalloc` measurement of synthetic files from 4 to 47 MB with short quoted
   fields, parsed results retained about 7 to 10 times the file size and peaked
   at about 11 to 14 times. Real exports have not been measured.
-- There are no Salesforce-specific schemas, event interpretation, reporting, or
-  UI.
+- This generic CSV layer has no Salesforce-specific schema or event
+  interpretation. ApexExecution interpretation is a separate layer built on it
+  (ADR 0008). There is no CSV reporting or UI.
 
 ## Field-size limit
 

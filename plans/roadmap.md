@@ -50,6 +50,16 @@ Add local ingestion and strict, evidence-preserving parsing of CSV content with
 optional schema manifests, without Salesforce-specific schemas or
 interpretation.
 
-## Milestone 8B
+## Milestone 8B: Salesforce Event Monitoring Interpretation
 
-Status: next. Scope to be defined and approved before implementation.
+### Milestone 8B-1: ApexExecution Interpretation
+
+Status: complete.
+
+Interpret ApexExecution records on top of the generic CSV layer, preserving raw
+values and evidence, without correlation, reporting, or UI.
+
+### Later subparts
+
+Not yet defined or approved. QueuedExecution interpretation is blocked until its
+schema is obtained and verified.

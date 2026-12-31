@@ -32,8 +32,11 @@ The core is divided into these boundaries:
 - **UI** contains the Streamlit presentation layer. It renders existing report
   values, handles local upload interaction, and does not own domain logic.
 - **Event Monitoring CSV ingestion and parsing** form a separate, schema-neutral
-  pipeline for `.csv` input. They are not yet used by interpretation, analysis,
-  reporting, application orchestration, or the UI.
+  pipeline for `.csv` input. They are not used by the debug-log interpretation,
+  analysis, reporting, application orchestration, or the UI.
+- **Event Monitoring interpretation** adapts parsed CSV records of one approved
+  Salesforce event type, ApexExecution, into evidence-backed models. Nothing
+  else consumes it yet.
 
 ## Dependency direction
 
@@ -50,6 +53,7 @@ Streamlit UI -> application -> reporting -> diagnostics -> analysis -> models
 parsing -> interpretation
 ingestion -> raw input
 CSV parsing -> CSV ingestion output -> CSV models
+Event Monitoring interpretation -> parsed CSV -> Event Monitoring models
 ```
 
 This diagram describes responsibilities, not an implementation requirement for
@@ -220,4 +224,16 @@ unusable headers raise typed errors carrying structured diagnostics, with no
 partial result. Declared field types are metadata only.
 
 See `docs/decisions/0007-event-monitoring-csv-contract.md` for the full
+contract and its limitations.
+
+## Milestone 8B-1 ApexExecution interpretation
+
+`interpret_event_log(parsed: ParsedCsv) -> InterpretedEventLog` consumes the
+Milestone 8A parser output without changing it. It keeps one entry per CSV
+record with the raw fields and evidence, converts values only by explicit rules,
+and reports interpretation issues separately from parser diagnostics. It does
+not correlate records or files.
+
+Source values are excluded from the `repr` of these models and from issue
+messages. See `docs/decisions/0008-apex-execution-contract.md` for the full
 contract and its limitations.

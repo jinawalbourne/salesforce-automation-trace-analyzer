@@ -4,8 +4,9 @@
 
 This repository contains an offline-first Python project for analyzing Salesforce
 automation trace logs. Milestones 0 through 7 and Milestone 8A: Generic Event
-Monitoring CSV Infrastructure are complete. The next milestone is 8B; its scope
-is not yet defined or approved.
+Monitoring CSV Infrastructure are complete. Milestone 8B-1: ApexExecution
+interpretation is also approved and complete. No later 8B work is defined or
+approved.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
 
@@ -90,9 +91,15 @@ or undecodable inputs.
 
 Event Monitoring CSV ingestion and parsing are a separate, schema-neutral
 pipeline for `.csv` input with their own contract in
-`docs/decisions/0007-event-monitoring-csv-contract.md`. Do not add
-Salesforce-specific CSV schemas, interpretation, reporting, or UI without
-explicit approval.
+`docs/decisions/0007-event-monitoring-csv-contract.md`. It stays
+schema-neutral: Salesforce-specific interpretation builds on it in separate
+modules.
+
+ApexExecution is the only approved Salesforce CSV schema, with its contract in
+`docs/decisions/0008-apex-execution-contract.md`. Do not add other
+Salesforce-specific schemas or interpretation, or CSV reporting or UI, without
+explicit approval. Keep source values out of interpretation `repr` output and
+messages, and do not log raw CSV parser objects.
 
 Milestone 7 may extend the approved synchronous Apex, Flow, SOQL/SOSL, DML, and
 failure detail models. Extracted fields must be directly present in the source,

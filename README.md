@@ -16,8 +16,9 @@ reports and the local Streamlit interface without moving domain logic into the
 UI.
 
 Milestone 8A adds generic CSV infrastructure for Event Monitoring data: local
-ingestion and strict, evidence-preserving parsing. It is a library API only and
-is not yet connected to analysis, reporting, or the UI.
+ingestion and strict, evidence-preserving parsing. Milestone 8B-1, also
+complete, adds interpretation of ApexExecution records. Both are library APIs
+only and are not connected to analysis, reporting, or the UI.
 
 ## Principles
 
@@ -55,14 +56,35 @@ from salesforce_automation_trace_analyzer.event_monitoring_csv_parsing import (
 
 parsed = parse_csv(ingest_csv("export.csv"), source_id="csv-1")
 for record in parsed.records:
-    print(record.evidence.record_number, record.fields)
+    print(record.evidence.record_number, len(record.fields))
     original_text = record_text(parsed, record.evidence)
 ```
 
 Input must be UTF-8 unless another `encoding` is passed to `ingest_csv()`. An
-optional `CsvSchemaManifest` checks the header. No Salesforce-specific schema
-or type conversion is applied. See
+optional `CsvSchemaManifest` checks the header. This layer applies no
+Salesforce-specific schema or type conversion. See
 `docs/decisions/0007-event-monitoring-csv-contract.md` for the contract.
+
+### ApexExecution interpretation
+
+```python
+from salesforce_automation_trace_analyzer.event_monitoring_interpretation import (
+    interpret_event_log,
+)
+
+log = interpret_event_log(parsed)
+for record in log.records:
+    if record.event is not None:
+        print(record.evidence.record_number, record.event.quiddity)
+for issue in log.issues:
+    print(issue.code.value, issue.message)
+```
+
+Only records whose `EVENT_TYPE` is `ApexExecution` become events. Raw values are
+kept beside the converted ones, and invalid values are reported instead of
+dropped. Do not print or log `ParsedCsv`: unlike the interpreted objects, its
+`repr` shows raw values. See
+`docs/decisions/0008-apex-execution-contract.md` for the contract.
 
 ## Local UI
 
