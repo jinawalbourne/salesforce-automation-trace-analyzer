@@ -2,10 +2,11 @@
 
 ## Status
 
-Milestone 7: Evidence-Rich Synchronous Trace Coverage is implemented and ready
-for review.
+Milestones 0, 1, 2, 3, 4, 5, 6, 7, and 8A are complete.
 
-Milestones 0, 1, 2, 3, 4, 5, and 6 are complete.
+Milestone 8A: Generic Event Monitoring CSV Infrastructure is approved. The next
+milestone is 8B; its scope is not yet defined or approved, so no implementation
+work is active.
 
 ## Completed milestones
 
@@ -81,9 +82,7 @@ presentation layer.
 
 ### Validation
 
-The complete pytest suite, UI smoke tests with the optional dependency,
-compile checks, package import checks, diff review, and a local Streamlit launch
-check must pass before this milestone is marked complete by the project owner.
+Approved by the project owner and complete.
 
 ## Milestone 7: Evidence-Rich Synchronous Trace Coverage
 
@@ -113,9 +112,50 @@ contracts.
 
 ### Validation
 
-The complete pytest suite, UI tests, compile checks, package import checks, and
-diff review must pass before this milestone is marked complete by the project
-owner.
+Approved by the project owner and complete. The work is committed and pushed.
+
+## Milestone 8A: Generic Event Monitoring CSV Infrastructure
+
+### Objective
+
+Provide schema-neutral, local CSV ingestion and parsing as a base for later
+Event Monitoring work.
+
+### Deliverables
+
+- `src/salesforce_automation_trace_analyzer/event_monitoring_csv_ingestion.py`
+- `src/salesforce_automation_trace_analyzer/event_monitoring_csv_parsing.py`
+- `src/salesforce_automation_trace_analyzer/models/event_monitoring_csv.py`
+- `tests/unit/test_event_monitoring_csv_ingestion.py`
+- `tests/unit/test_event_monitoring_csv_parsing.py`
+- Synthetic fixtures under `tests/fixtures/csv/`
+- ADR 0007 and updated project documentation.
+
+### Implemented contracts
+
+- Strict UTF-8 or caller-named decoding with original newlines preserved.
+- Strict `csv.reader` parsing with record numbers and physical line spans.
+- Row-width mismatches retained with diagnostics; malformed quoting and
+  unusable headers raise typed errors without partial results.
+- Seekable inputs that cannot be rewound or restored are rejected, diagnostics
+  carry the source ID, and parsing errors survive copying and pickling.
+- Optional manifests for required, optional, additional, and ordered columns.
+  Field types are metadata only.
+- No Salesforce-specific schema, interpretation, reporting, or UI. Existing
+  M0-M7 modules are unchanged. The only change to an existing test is a longer
+  `AppTest` timeout in `tests/ui/test_app.py`.
+
+### Known limitations
+
+- The `csv` field-size limit of 131,072 characters is unchanged; whether real
+  exports exceed it is unverified (ADR 0007).
+- Memory use can substantially exceed file size; measured only on synthetic
+  files (ADR 0007).
+- UTF-16 input without a byte-order mark can decode as UTF-8 without an error.
+
+### Validation
+
+Approved by the project owner and complete.
 
 ## Handoff
 

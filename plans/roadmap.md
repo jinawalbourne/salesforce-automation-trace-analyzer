@@ -41,3 +41,15 @@ reporting behavior is stable and testable.
 Improve deterministic interpretation and presentation of explicitly logged
 synchronous Apex, Flow, SOQL/SOSL, DML, exception, and failure details without
 inferring execution relationships or reconstructing transactions.
+
+## Milestone 8A: Generic Event Monitoring CSV Infrastructure
+
+Status: complete.
+
+Add local ingestion and strict, evidence-preserving parsing of CSV content with
+optional schema manifests, without Salesforce-specific schemas or
+interpretation.
+
+## Milestone 8B
+
+Status: next. Scope to be defined and approved before implementation.

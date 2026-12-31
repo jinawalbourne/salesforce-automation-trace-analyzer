@@ -7,11 +7,14 @@ import pytest
 streamlit = pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
+# A hang guard only; the 3-second default is too short for a cold first run.
+APP_TIMEOUT_SECONDS = 30
+
 
 def test_app_loads_with_initial_empty_state() -> None:
     app_path = Path(__file__).parents[2] / "app.py"
 
-    app = AppTest.from_file(str(app_path)).run()
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
 
     assert not app.exception
     assert app.title[0].value == "Salesforce Automation Trace Analyzer"
@@ -25,7 +28,7 @@ def test_app_loads_with_initial_empty_state() -> None:
 
 def test_app_renders_report_exports_and_clear_behavior() -> None:
     app_path = Path(__file__).parents[2] / "app.py"
-    app = AppTest.from_file(str(app_path)).run()
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
 
     app.file_uploader[0].upload(
         "trace.log", b"17:38:31.0|FATAL_ERROR|failure detail\n", "text/plain"
@@ -58,7 +61,7 @@ def test_app_renders_report_exports_and_clear_behavior() -> None:
 
 def test_threshold_change_invalidates_existing_report() -> None:
     app_path = Path(__file__).parents[2] / "app.py"
-    app = AppTest.from_file(str(app_path)).run()
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
 
     app.file_uploader[0].upload(
         "limits.log",
@@ -79,7 +82,7 @@ def test_threshold_change_invalidates_existing_report() -> None:
 
 def test_same_filename_with_different_content_invalidates_existing_report() -> None:
     app_path = Path(__file__).parents[2] / "app.py"
-    app = AppTest.from_file(str(app_path)).run()
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
 
     app.file_uploader[0].upload(
         "same.log", b"17:38:31.0|EXECUTION_STARTED\n", "text/plain"
@@ -100,7 +103,7 @@ def test_same_filename_with_different_content_invalidates_existing_report() -> N
 
 def test_reordered_uploaded_files_invalidate_existing_report() -> None:
     app_path = Path(__file__).parents[2] / "app.py"
-    app = AppTest.from_file(str(app_path)).run()
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
     uploader = app.file_uploader[0]
     uploader.upload("first.log", b"first\n").upload("second.log", b"second\n").run()
     app.button[0].click().run()
@@ -119,7 +122,7 @@ def test_reordered_uploaded_files_invalidate_existing_report() -> None:
 
 def test_multiple_uploaded_files_are_analyzed_in_upload_order() -> None:
     app_path = Path(__file__).parents[2] / "app.py"
-    app = AppTest.from_file(str(app_path)).run()
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
     uploader = app.file_uploader[0]
     uploader.upload("first.log", b"first\n").upload(
         "second.log", b"second\n"
@@ -135,7 +138,7 @@ def test_multiple_uploaded_files_are_analyzed_in_upload_order() -> None:
 
 def test_ingestion_error_is_rendered_as_literal_text() -> None:
     app_path = Path(__file__).parents[2] / "app.py"
-    app = AppTest.from_file(str(app_path)).run()
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
     malicious_filename = "**bold**_[link](https://example.com)_<script>alert(1)</script>.log"
     app.file_uploader[0].upload(malicious_filename, b"\x81").run()
     app.button[0].click().run()
@@ -152,7 +155,7 @@ def test_ingestion_error_is_rendered_as_literal_text() -> None:
 
 def test_app_renders_structured_synchronous_details_as_plain_text() -> None:
     app_path = Path(__file__).parents[2] / "app.py"
-    app = AppTest.from_file(str(app_path)).run()
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
     app.file_uploader[0].upload(
         "details.log",
         (

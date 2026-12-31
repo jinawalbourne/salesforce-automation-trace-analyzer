@@ -4,8 +4,8 @@ An offline-first Python tool for understanding Salesforce automation trace logs.
 
 ## Current status
 
-The project is at Milestone 7: Evidence-Rich Synchronous Trace Coverage. The
-project can ingest local
+Milestones 0 through 7 and Milestone 8A: Generic Event Monitoring CSV
+Infrastructure are complete. The project can ingest local
 `.log` and `.txt` files or compatible file-like inputs and parse Salesforce
 debug-log envelopes while preserving source content and line ordering. It can
 also interpret parser records into evidence-backed domain events, run
@@ -14,6 +14,10 @@ deterministic JSON-compatible and Markdown reports. It also preserves richer
 explicitly logged Apex, Flow, SOQL/SOSL, DML, and failure details through
 reports and the local Streamlit interface without moving domain logic into the
 UI.
+
+Milestone 8A adds generic CSV infrastructure for Event Monitoring data: local
+ingestion and strict, evidence-preserving parsing. It is a library API only and
+is not yet connected to analysis, reporting, or the UI.
 
 ## Principles
 
@@ -37,6 +41,28 @@ UI.
 - Streamlit is a presentation-only optional dependency
 - Uploaded logs are processed locally in memory and are not written to disk by
   the application
+
+## Event Monitoring CSV parsing
+
+```python
+from salesforce_automation_trace_analyzer.event_monitoring_csv_ingestion import (
+    ingest_csv,
+)
+from salesforce_automation_trace_analyzer.event_monitoring_csv_parsing import (
+    parse_csv,
+    record_text,
+)
+
+parsed = parse_csv(ingest_csv("export.csv"), source_id="csv-1")
+for record in parsed.records:
+    print(record.evidence.record_number, record.fields)
+    original_text = record_text(parsed, record.evidence)
+```
+
+Input must be UTF-8 unless another `encoding` is passed to `ingest_csv()`. An
+optional `CsvSchemaManifest` checks the header. No Salesforce-specific schema
+or type conversion is applied. See
+`docs/decisions/0007-event-monitoring-csv-contract.md` for the contract.
 
 ## Local UI
 

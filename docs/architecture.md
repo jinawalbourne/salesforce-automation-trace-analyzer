@@ -31,6 +31,9 @@ The core is divided into these boundaries:
   sources and returns an `AnalysisReport`. It is independent of Streamlit.
 - **UI** contains the Streamlit presentation layer. It renders existing report
   values, handles local upload interaction, and does not own domain logic.
+- **Event Monitoring CSV ingestion and parsing** form a separate, schema-neutral
+  pipeline for `.csv` input. They are not yet used by interpretation, analysis,
+  reporting, application orchestration, or the UI.
 
 ## Dependency direction
 
@@ -46,6 +49,7 @@ Streamlit UI -> application -> reporting -> diagnostics -> analysis -> models
                               interpretation -> models
 parsing -> interpretation
 ingestion -> raw input
+CSV parsing -> CSV ingestion output -> CSV models
 ```
 
 This diagram describes responsibilities, not an implementation requirement for
@@ -199,3 +203,21 @@ and does not infer causality, transactions, or execution relationships.
 
 Unprefixed lines are preserved as separate records. The parser does not
 speculatively attach stack traces or continuation lines to preceding events.
+
+## Milestone 8A Event Monitoring CSV contract
+
+`ingest_csv()` produces an `IngestedCsv`, and
+`parse_csv(source, source_id=..., manifest=None) -> ParsedCsv` consumes it
+without reading files. CSV models live in `models/event_monitoring_csv.py` and
+are independent of the debug-log parser and domain event models.
+
+Decoding is strict UTF-8 unless the caller names an encoding. The parser uses
+the standard-library `csv.reader` in strict mode, retains every data record with
+its fields in original positions, and records 1-based record numbers and
+physical line spans. Source text is stored once and resolved on demand with
+`record_text()`. Row-width mismatches are warnings; malformed quoting and
+unusable headers raise typed errors carrying structured diagnostics, with no
+partial result. Declared field types are metadata only.
+
+See `docs/decisions/0007-event-monitoring-csv-contract.md` for the full
+contract and its limitations.

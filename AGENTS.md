@@ -3,8 +3,9 @@
 ## Project context
 
 This repository contains an offline-first Python project for analyzing Salesforce
-automation trace logs. The current milestone is Milestone 7: Evidence-Rich
-Synchronous Trace Coverage.
+automation trace logs. Milestones 0 through 7 and Milestone 8A: Generic Event
+Monitoring CSV Infrastructure are complete. The next milestone is 8B; its scope
+is not yet defined or approved.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
 
@@ -86,6 +87,12 @@ transaction, parent-child, and cross-log chronology inference.
 Ingestion validates supported extensions before reading content, handles encoding
 fallbacks explicitly, and raises typed errors for invalid, missing, unreadable,
 or undecodable inputs.
+
+Event Monitoring CSV ingestion and parsing are a separate, schema-neutral
+pipeline for `.csv` input with their own contract in
+`docs/decisions/0007-event-monitoring-csv-contract.md`. Do not add
+Salesforce-specific CSV schemas, interpretation, reporting, or UI without
+explicit approval.
 
 Milestone 7 may extend the approved synchronous Apex, Flow, SOQL/SOSL, DML, and
 failure detail models. Extracted fields must be directly present in the source,
