@@ -34,6 +34,11 @@ interpreter and `models/event_monitoring.py` its models. The Milestone 8A
 modules and the debug-log pipeline are unchanged. Nothing else uses these
 modules yet.
 
+Milestone 8B-2 moved the record and column handling into a core that
+QueuedExecution shares (ADR 0009). It also added
+`InterpretedEventLog.target_event_type` and a check that a record's disposition
+matches its event. The rules for interpreting ApexExecution did not change.
+
 ### Records
 
 - Every CSV record yields one `EventRecord`, in source order, with the parser's
@@ -161,6 +166,7 @@ Records can hold session keys, login keys, IP addresses, and identifiers.
   `tracemalloc` measurement of a 3.4 MB synthetic file of 20,000 records,
   parsing retained about 27 MB and interpretation added about 23 MB. Real
   exports of that size have not been measured.
-- QueuedExecution is not interpreted; its schema has not been verified.
+- `interpret_event_log()` does not interpret QueuedExecution records; they have
+  their own entry point (ADR 0009).
 - There is no correlation, causal inference, transaction reconstruction, or
   merging of files, and no reporting or UI.

@@ -17,8 +17,9 @@ UI.
 
 Milestone 8A adds generic CSV infrastructure for Event Monitoring data: local
 ingestion and strict, evidence-preserving parsing. Milestone 8B-1, also
-complete, adds interpretation of ApexExecution records. Both are library APIs
-only and are not connected to analysis, reporting, or the UI.
+complete, adds interpretation of ApexExecution records. Milestone 8B-2, also
+complete, adds interpretation of QueuedExecution records. These are library
+APIs only and are not connected to analysis, reporting, or the UI.
 
 ## Principles
 
@@ -85,6 +86,26 @@ kept beside the converted ones, and invalid values are reported instead of
 dropped. Do not print or log `ParsedCsv`: unlike the interpreted objects, its
 `repr` shows raw values. See
 `docs/decisions/0008-apex-execution-contract.md` for the contract.
+
+### QueuedExecution interpretation
+
+```python
+from salesforce_automation_trace_analyzer.event_monitoring_interpretation import (
+    interpret_queued_execution_log,
+)
+
+queued = parse_csv(ingest_csv("queued_export.csv"), source_id="csv-2")
+log = interpret_queued_execution_log(queued)
+for record in log.records:
+    print(record.evidence.record_number, record.disposition.value)
+for issue in log.issues:
+    print(issue.code.value, issue.message)
+```
+
+You choose the interpreter; the event type is not detected from the file. No
+outcome or job kind is derived, and times are not converted to a unit. See
+`docs/decisions/0009-queued-execution-contract.md` for the contract and the
+limited evidence behind it.
 
 ## Local UI
 

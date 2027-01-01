@@ -1,7 +1,7 @@
 """Salesforce schema facts for Event Monitoring event types.
 
-Only ApexExecution is defined. Column names, order, and types are the
-EventLogFile metadata of a Developer Edition org at API version 68.0.
+ApexExecution and QueuedExecution are defined. Column names, order, and types
+are the EventLogFile metadata of a Developer Edition org at API version 68.0.
 ``QUIDDITY`` meanings are the short codes of the API 68.0 ApexExecution
 reference, which are not ``System.Quiddity`` enum names.
 """
@@ -56,6 +56,31 @@ APEX_EXECUTION_COLUMNS: tuple[tuple[str, SalesforceFieldType], ...] = (
     ("URI_ID_DERIVED", SalesforceFieldType.ID),
 )
 
+QUEUED_EXECUTION_EVENT_TYPE = "QueuedExecution"
+
+# REQUEST_ID and JOB_ID are declared String, so neither is checked as an Id.
+QUEUED_EXECUTION_COLUMNS: tuple[tuple[str, SalesforceFieldType], ...] = (
+    ("EVENT_TYPE", SalesforceFieldType.STRING),
+    ("TIMESTAMP", SalesforceFieldType.STRING),
+    ("REQUEST_ID", SalesforceFieldType.STRING),
+    ("ORGANIZATION_ID", SalesforceFieldType.ID),
+    ("USER_ID", SalesforceFieldType.ID),
+    ("RUN_TIME", SalesforceFieldType.NUMBER),
+    ("CPU_TIME", SalesforceFieldType.NUMBER),
+    ("URI", SalesforceFieldType.STRING),
+    ("SESSION_KEY", SalesforceFieldType.STRING),
+    ("LOGIN_KEY", SalesforceFieldType.STRING),
+    ("USER_TYPE", SalesforceFieldType.STRING),
+    ("REQUEST_STATUS", SalesforceFieldType.STRING),
+    ("DB_TOTAL_TIME", SalesforceFieldType.NUMBER),
+    ("JOB_ID", SalesforceFieldType.STRING),
+    ("ENTRY_POINT", SalesforceFieldType.STRING),
+    ("TIMESTAMP_DERIVED", SalesforceFieldType.DATETIME),
+    ("USER_ID_DERIVED", SalesforceFieldType.ID),
+    ("CLIENT_IP", SalesforceFieldType.STRING),
+    ("URI_ID_DERIVED", SalesforceFieldType.ID),
+)
+
 # The generic manifest has no Id type, so Id columns are declared as strings.
 _CSV_FIELD_TYPES = {
     SalesforceFieldType.STRING: CsvFieldType.STRING,
@@ -65,14 +90,27 @@ _CSV_FIELD_TYPES = {
     SalesforceFieldType.DATETIME: CsvFieldType.DATETIME,
 }
 
-APEX_EXECUTION_MANIFEST = CsvSchemaManifest(
-    name=APEX_EXECUTION_EVENT_TYPE,
-    columns=tuple(
-        CsvColumnSpec(name, required=False, field_type=_CSV_FIELD_TYPES[field_type])
-        for name, field_type in APEX_EXECUTION_COLUMNS
-    ),
-    allow_additional_columns=True,
-    enforce_column_order=False,
+
+def _manifest(
+    name: str, columns: tuple[tuple[str, SalesforceFieldType], ...]
+) -> CsvSchemaManifest:
+    # Every column is optional, extras are allowed, and order is not enforced.
+    return CsvSchemaManifest(
+        name=name,
+        columns=tuple(
+            CsvColumnSpec(
+                column, required=False, field_type=_CSV_FIELD_TYPES[field_type]
+            )
+            for column, field_type in columns
+        ),
+        allow_additional_columns=True,
+        enforce_column_order=False,
+    )
+
+
+APEX_EXECUTION_MANIFEST = _manifest(APEX_EXECUTION_EVENT_TYPE, APEX_EXECUTION_COLUMNS)
+QUEUED_EXECUTION_MANIFEST = _manifest(
+    QUEUED_EXECUTION_EVENT_TYPE, QUEUED_EXECUTION_COLUMNS
 )
 
 APEX_EXECUTION_QUIDDITY_MEANINGS: Mapping[str, str] = MappingProxyType(

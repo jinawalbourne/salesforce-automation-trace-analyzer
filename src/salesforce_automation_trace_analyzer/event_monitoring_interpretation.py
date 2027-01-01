@@ -1,4 +1,9 @@
-"""Interpret parsed Event Monitoring records as ApexExecution events.
+"""Interpret parsed Event Monitoring records as typed events.
+
+A shared core handles records and columns for any event type described by an
+``_EventDefinition``. The caller chooses the type: :func:`interpret_event_log`
+reads ApexExecution and :func:`interpret_queued_execution_log` reads
+QueuedExecution. The type is never detected from the data.
 
 Every parsed record yields one entry, in source order. Values are converted
 only by the rules here; nothing is correlated or inferred. Each rule checks an
@@ -8,6 +13,7 @@ than are wanted. Messages never contain source values.
 
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
@@ -15,6 +21,8 @@ from .event_monitoring_schemas import (
     APEX_EXECUTION_COLUMNS,
     APEX_EXECUTION_EVENT_TYPE,
     APEX_EXECUTION_QUIDDITY_MEANINGS,
+    QUEUED_EXECUTION_COLUMNS,
+    QUEUED_EXECUTION_EVENT_TYPE,
     SalesforceFieldType,
 )
 from .models.event_monitoring import (
@@ -23,7 +31,9 @@ from .models.event_monitoring import (
     EventRecordDisposition,
     InterpretationIssue,
     InterpretationIssueCode,
+    InterpretedEvent,
     InterpretedEventLog,
+    QueuedExecutionEvent,
     Quiddity,
 )
 from .models.event_monitoring_csv import CsvEvidence, CsvRecord, ParsedCsv
@@ -37,8 +47,26 @@ _DATETIME = re.compile(
 )
 
 
+@dataclass(frozen=True, slots=True)
+class _EventDefinition:
+    """What the shared core needs to know about one event type.
+
+    ``build_event`` receives the converted values keyed by lower-case column
+    name. It may replace values in that mapping before building the event, and
+    may append issues of its own.
+    """
+
+    event_type: str
+    columns: tuple[tuple[str, SalesforceFieldType], ...]
+    disposition: EventRecordDisposition
+    build_event: Callable[
+        [CsvEvidence, dict[str, object], list[InterpretationIssue]],
+        InterpretedEvent,
+    ]
+
+
 def interpret_event_log(parsed: ParsedCsv) -> InterpretedEventLog:
-    """Interpret a parsed CSV source without changing it.
+    """Interpret a parsed CSV source as ApexExecution without changing it.
 
     A record is an ApexExecution event only if its width matches the header and
     its ``EVENT_TYPE`` is exactly ``ApexExecution``. Columns are matched by
@@ -46,27 +74,47 @@ def interpret_event_log(parsed: ParsedCsv) -> InterpretedEventLog:
     problems are reported as issues.
     """
 
+    return _interpret(parsed, _APEX_EXECUTION)
+
+
+def interpret_queued_execution_log(parsed: ParsedCsv) -> InterpretedEventLog:
+    """Interpret a parsed CSV source as QueuedExecution without changing it.
+
+    A record is a QueuedExecution event only if its width matches the header and
+    its ``EVENT_TYPE`` is exactly ``QueuedExecution``. Columns are matched by
+    exact header name; a manifest is not required. Nothing in the data raises:
+    problems are reported as issues.
+
+    No job kind or outcome is derived, and times are not converted to a unit.
+    """
+
+    return _interpret(parsed, _QUEUED_EXECUTION)
+
+
+def _interpret(
+    parsed: ParsedCsv, definition: _EventDefinition
+) -> InterpretedEventLog:
     positions = {name: position for position, name in enumerate(parsed.header)}
-    known = {name for name, _ in APEX_EXECUTION_COLUMNS}
+    known = {name for name, _ in definition.columns}
     additional_columns = tuple(name for name in parsed.header if name not in known)
 
     issues = [
         _issue(
             FindingSeverity.WARNING,
             InterpretationIssueCode.MISSING_COLUMN,
-            f"ApexExecution column {name} is not in the header.",
+            f"{definition.event_type} column {name} is not in the header.",
             parsed.header_evidence,
             name,
         )
-        for name, _ in APEX_EXECUTION_COLUMNS
+        for name, _ in definition.columns
         if name not in positions
     ]
     issues.extend(
         _issue(
             FindingSeverity.INFO,
             InterpretationIssueCode.ADDITIONAL_COLUMN,
-            f"Header column {positions[name] + 1} is not a known ApexExecution "
-            "column; its values are kept uninterpreted.",
+            f"Header column {positions[name] + 1} is not a known "
+            f"{definition.event_type} column; its values are kept uninterpreted.",
             parsed.header_evidence,
             name,
         )
@@ -74,13 +122,14 @@ def interpret_event_log(parsed: ParsedCsv) -> InterpretedEventLog:
     )
 
     records = tuple(
-        _interpret_record(record, positions, len(parsed.header), issues)
+        _interpret_record(record, definition, positions, len(parsed.header), issues)
         for record in parsed.records
     )
 
     return InterpretedEventLog(
         source_id=parsed.source_id,
         filename=parsed.source.filename,
+        target_event_type=definition.event_type,
         header=parsed.header,
         header_evidence=parsed.header_evidence,
         records=records,
@@ -92,6 +141,7 @@ def interpret_event_log(parsed: ParsedCsv) -> InterpretedEventLog:
 
 def _interpret_record(
     record: CsvRecord,
+    definition: _EventDefinition,
     positions: dict[str, int],
     width: int,
     issues: list[InterpretationIssue],
@@ -113,12 +163,12 @@ def _interpret_record(
         return EventRecord(
             evidence, EventRecordDisposition.MISSING_EVENT_TYPE, record.fields
         )
-    if event_type != APEX_EXECUTION_EVENT_TYPE:
+    if event_type != definition.event_type:
         issues.append(
             _issue(
                 FindingSeverity.INFO,
                 InterpretationIssueCode.UNRECOGNIZED_EVENT_TYPE,
-                f"EVENT_TYPE is not {APEX_EXECUTION_EVENT_TYPE}; the record was "
+                f"EVENT_TYPE is not {definition.event_type}; the record was "
                 "not interpreted.",
                 evidence,
                 "EVENT_TYPE",
@@ -130,7 +180,7 @@ def _interpret_record(
 
     values: dict[str, object] = {}
     invalid_columns: list[str] = []
-    for name, field_type in APEX_EXECUTION_COLUMNS:
+    for name, field_type in definition.columns:
         text = raw(name)
         value = None
         if text:
@@ -149,6 +199,21 @@ def _interpret_record(
                 )
         values[name.lower()] = value
 
+    event = definition.build_event(evidence, values, issues)
+    return EventRecord(
+        evidence,
+        definition.disposition,
+        record.fields,
+        invalid_columns=tuple(invalid_columns),
+        event=event,
+    )
+
+
+def _build_apex_execution_event(
+    evidence: CsvEvidence,
+    values: dict[str, object],
+    issues: list[InterpretationIssue],
+) -> ApexExecutionEvent:
     code = values["quiddity"]
     if code is not None:
         meaning = APEX_EXECUTION_QUIDDITY_MEANINGS.get(code)
@@ -165,13 +230,32 @@ def _interpret_record(
                 )
             )
 
-    return EventRecord(
-        evidence,
-        EventRecordDisposition.APEX_EXECUTION,
-        record.fields,
-        invalid_columns=tuple(invalid_columns),
-        event=ApexExecutionEvent(evidence=evidence, **values),
-    )
+    return ApexExecutionEvent(evidence=evidence, **values)
+
+
+_APEX_EXECUTION = _EventDefinition(
+    event_type=APEX_EXECUTION_EVENT_TYPE,
+    columns=APEX_EXECUTION_COLUMNS,
+    disposition=EventRecordDisposition.APEX_EXECUTION,
+    build_event=_build_apex_execution_event,
+)
+
+
+def _build_queued_execution_event(
+    evidence: CsvEvidence,
+    values: dict[str, object],
+    issues: list[InterpretationIssue],
+) -> QueuedExecutionEvent:
+    # No column needs more than its type conversion.
+    return QueuedExecutionEvent(evidence=evidence, **values)
+
+
+_QUEUED_EXECUTION = _EventDefinition(
+    event_type=QUEUED_EXECUTION_EVENT_TYPE,
+    columns=QUEUED_EXECUTION_COLUMNS,
+    disposition=EventRecordDisposition.QUEUED_EXECUTION,
+    build_event=_build_queued_execution_event,
+)
 
 
 def _issue(

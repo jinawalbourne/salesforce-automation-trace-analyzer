@@ -2,9 +2,9 @@
 
 ## Status
 
-Milestones 0, 1, 2, 3, 4, 5, 6, 7, 8A, and 8B-1 are complete.
+Milestones 0, 1, 2, 3, 4, 5, 6, 7, 8A, 8B-1, and 8B-2 are complete.
 
-Milestone 8B-1: ApexExecution interpretation is approved. No later 8B work is
+Milestone 8B-2: QueuedExecution interpretation is approved. No later work is
 defined or approved, so no implementation work is active.
 
 ## Completed milestones
@@ -179,7 +179,7 @@ raw values and source evidence.
   org has not been profiled.
 - No Boolean literal for true is known, so only `0` is accepted.
 - The meaning of `QUIDDITY` `P` before API version 63.0 is not recorded.
-- QueuedExecution is out of scope; its schema is not verified.
+- QueuedExecution was out of scope; Milestone 8B-2 covers it.
 - `repr` of the Milestone 8A objects shows raw values.
 - Interpretation can add substantial memory on top of the parsed result
   (ADR 0008).
@@ -189,6 +189,39 @@ raw values and source evidence.
 ### Validation
 
 Approved by the project owner and complete.
+
+## Milestone 8B-2: QueuedExecution Interpretation
+
+### Objective
+
+Interpret QueuedExecution Event Monitoring records beside ApexExecution, keeping
+raw values and source evidence and deriving no outcome or job kind.
+
+### Deliverables
+
+- QueuedExecution schema, model, and `interpret_queued_execution_log()` in the
+  Milestone 8B-1 modules, which now share one private interpretation core.
+- `tests/unit/test_queued_execution_models.py`
+- `tests/unit/test_queued_execution_interpretation.py`
+- Added tests in `tests/unit/test_event_monitoring_schemas.py`.
+- Invented fixtures under `tests/fixtures/csv/queued_execution/`
+- ADR 0009 and updated project documentation.
+
+### Known limitations
+
+- Verified against Salesforce API version 68.0. The initial sample contains
+  three records from a Batch Apex probe, with `REQUEST_STATUS` blank. It
+  establishes no execution outcome and does not cover failures, Queueable or
+  Future jobs.
+- The unit of `DB_TOTAL_TIME` is not verified.
+- Five columns were blank in the sample and have never been observed with a
+  value (ADR 0009).
+- The inherited Milestone 8A and 8B-1 limitations above still apply.
+
+### Validation
+
+One real export, kept outside the repository, was interpreted without issues
+(ADR 0009). Approved by the project owner and complete.
 
 ## Handoff
 

@@ -109,7 +109,8 @@ unchanged.
   at about 11 to 14 times. Real exports have not been measured.
 - This generic CSV layer has no Salesforce-specific schema or event
   interpretation. ApexExecution interpretation is a separate layer built on it
-  (ADR 0008). There is no CSV reporting or UI.
+  (ADR 0008); QueuedExecution interpretation was added to that layer later
+  (ADR 0009). There is no CSV reporting or UI.
 
 ## Field-size limit
 

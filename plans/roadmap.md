@@ -59,7 +59,21 @@ Status: complete.
 Interpret ApexExecution records on top of the generic CSV layer, preserving raw
 values and evidence, without correlation, reporting, or UI.
 
+### Milestone 8B-2: QueuedExecution Interpretation
+
+Status: complete.
+
+Interpret QueuedExecution records beside ApexExecution, without outcome or
+job-kind inference, correlation, reporting, or UI.
+
+- Schema verified against Salesforce API version 68.0.
+- Shared interpreter refactor completed.
+- QueuedExecution models completed.
+- QueuedExecution interpreter implemented.
+- An actual Salesforce export successfully validated: a small Batch Apex sample
+  that establishes no execution outcome.
+- Documentation completed.
+
 ### Later subparts
 
-Not yet defined or approved. QueuedExecution interpretation is blocked until its
-schema is obtained and verified.
+Not yet defined or approved.

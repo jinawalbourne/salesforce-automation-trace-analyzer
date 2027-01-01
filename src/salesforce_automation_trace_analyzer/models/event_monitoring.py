@@ -19,6 +19,7 @@ class EventRecordDisposition(str, Enum):
     """What interpretation could establish about one CSV record."""
 
     APEX_EXECUTION = "APEX_EXECUTION"
+    QUEUED_EXECUTION = "QUEUED_EXECUTION"
     OTHER_EVENT_TYPE = "OTHER_EVENT_TYPE"
     MISSING_EVENT_TYPE = "MISSING_EVENT_TYPE"
     WIDTH_MISMATCH = "WIDTH_MISMATCH"
@@ -105,23 +106,89 @@ class ApexExecutionEvent:
 
 
 @dataclass(frozen=True, slots=True)
+class QueuedExecutionEvent:
+    """One QueuedExecution record, one attribute per known column.
+
+    An attribute is ``None`` when the column is missing, blank, or invalid;
+    :meth:`InterpretedEventLog.field_state` tells these apart.
+
+    ``request_id`` and ``job_id`` are opaque strings. No outcome or kind of job
+    is derived, so a blank ``REQUEST_STATUS`` says nothing about success. Times
+    carry no assumed unit.
+    """
+
+    evidence: CsvEvidence
+    event_type: str | None = field(repr=False)
+    timestamp: str | None = field(repr=False)
+    request_id: str | None = field(repr=False)
+    organization_id: str | None = field(repr=False)
+    user_id: str | None = field(repr=False)
+    run_time: Decimal | None = field(repr=False)
+    cpu_time: Decimal | None = field(repr=False)
+    uri: str | None = field(repr=False)
+    session_key: str | None = field(repr=False)
+    login_key: str | None = field(repr=False)
+    user_type: str | None = field(repr=False)
+    request_status: str | None = field(repr=False)
+    db_total_time: Decimal | None = field(repr=False)
+    job_id: str | None = field(repr=False)
+    entry_point: str | None = field(repr=False)
+    timestamp_derived: datetime | None = field(repr=False)
+    user_id_derived: str | None = field(repr=False)
+    client_ip: str | None = field(repr=False)
+    uri_id_derived: str | None = field(repr=False)
+    status: EvidenceStatus = EvidenceStatus.OBSERVED
+
+
+InterpretedEvent = ApexExecutionEvent | QueuedExecutionEvent
+
+# Dispositions not listed here hold no event.
+_EVENT_CLASSES = {
+    EventRecordDisposition.APEX_EXECUTION: ApexExecutionEvent,
+    EventRecordDisposition.QUEUED_EXECUTION: QueuedExecutionEvent,
+}
+
+
+@dataclass(frozen=True, slots=True)
 class EventRecord:
     """The interpretation entry for one CSV record.
 
     ``raw_values`` are the decoded fields unchanged, in their original
     positions. ``invalid_columns`` names known columns that failed conversion.
+    ``event`` is set only for the ``APEX_EXECUTION`` and ``QUEUED_EXECUTION``
+    dispositions, with the matching class. Any other pairing raises
+    ``ValueError``, as does a ``disposition`` that is not an
+    ``EventRecordDisposition``; strings are not converted.
     """
 
     evidence: CsvEvidence
     disposition: EventRecordDisposition
     raw_values: tuple[str, ...] = field(repr=False)
     invalid_columns: tuple[str, ...] = ()
-    event: ApexExecutionEvent | None = None
+    event: InterpretedEvent | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.disposition, EventRecordDisposition):
+            # Type name only: the rejected value could hold source data.
+            raise ValueError(
+                "EventRecord disposition must be an EventRecordDisposition, "
+                f"not {type(self.disposition).__name__}."
+            )
+        expected = _EVENT_CLASSES.get(self.disposition, type(None))
+        if not isinstance(self.event, expected):
+            # Class names only: an event or raw value could hold source data.
+            raise ValueError(
+                f"A record with disposition {self.disposition.value} cannot hold "
+                f"{type(self.event).__name__}."
+            )
 
 
 @dataclass(frozen=True, slots=True)
 class InterpretedEventLog:
     """Interpretation of one parsed CSV source, with one entry per record.
+
+    ``target_event_type`` is the ``EVENT_TYPE`` value the source was interpreted
+    as. It is set even when no record has that value, or there are no records.
 
     The source text is not held here. Keep the ``ParsedCsv`` to resolve a
     record's evidence with ``record_text()``.
@@ -129,6 +196,7 @@ class InterpretedEventLog:
 
     source_id: str
     filename: str
+    target_event_type: str
     header: tuple[str, ...] = field(repr=False)
     header_evidence: CsvEvidence
     records: tuple[EventRecord, ...]
@@ -157,8 +225,8 @@ class InterpretedEventLog:
     def field_state(self, record: EventRecord, column_name: str) -> FieldState:
         """Describe a column of a record.
 
-        Values are only validated in ApexExecution records, so ``PRESENT`` in
-        any other record means non-blank.
+        Values are only validated in records that hold an ``event``, so
+        ``PRESENT`` in any other record means non-blank.
 
         Raises ``ValueError`` if ``record`` is not one of this log's
         ``records``.

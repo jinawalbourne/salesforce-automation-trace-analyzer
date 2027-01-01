@@ -34,9 +34,9 @@ The core is divided into these boundaries:
 - **Event Monitoring CSV ingestion and parsing** form a separate, schema-neutral
   pipeline for `.csv` input. They are not used by the debug-log interpretation,
   analysis, reporting, application orchestration, or the UI.
-- **Event Monitoring interpretation** adapts parsed CSV records of one approved
-  Salesforce event type, ApexExecution, into evidence-backed models. Nothing
-  else consumes it yet.
+- **Event Monitoring interpretation** adapts parsed CSV records of two approved
+  Salesforce event types, ApexExecution and QueuedExecution, into
+  evidence-backed models. Nothing else consumes it yet.
 
 ## Dependency direction
 
@@ -237,3 +237,18 @@ not correlate records or files.
 Source values are excluded from the `repr` of these models and from issue
 messages. See `docs/decisions/0008-apex-execution-contract.md` for the full
 contract and its limitations.
+
+## Milestone 8B-2 QueuedExecution interpretation
+
+`interpret_queued_execution_log(parsed: ParsedCsv) -> InterpretedEventLog` is a
+second entry point beside `interpret_event_log()`. Both use one private core for
+column matching, routing, conversion, and issues; each supplies a fixed
+definition with its `EVENT_TYPE`, columns, disposition, and event builder. The
+caller chooses the entry point.
+
+`InterpretedEventLog.target_event_type` records that choice, and `EventRecord`
+rejects a disposition that does not match its event. No outcome, job kind, or
+timing unit is derived.
+
+See `docs/decisions/0009-queued-execution-contract.md` for the full contract and
+its limitations.
