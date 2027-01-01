@@ -11,7 +11,11 @@ from salesforce_automation_trace_analyzer.ingestion import (
     UnreadableLogError,
     UnsupportedLogTypeError,
 )
-from salesforce_automation_trace_analyzer.models import FindingCode
+from salesforce_automation_trace_analyzer.models import (
+    EvidenceRef,
+    FindingCode,
+    RecordDisposition,
+)
 from salesforce_automation_trace_analyzer.reporting import report_to_markdown
 
 
@@ -138,3 +142,32 @@ def test_raw_log_content_is_not_added_to_the_resulting_report() -> None:
     )
 
     assert "PRIVATE_RAW_MARKER" not in report_to_markdown(report)
+
+
+def test_limit_measurement_block_does_not_continue_into_the_next_source() -> None:
+    report = analyze_sources(
+        (
+            (
+                "first",
+                _upload(
+                    b"10:00:00.1|LIMIT_USAGE_FOR_NS|invented_ns|\n"
+                    b"  Queries: 9 out of 10\n"
+                ),
+            ),
+            ("second", _upload(b"  Rows: 9 out of 10\n")),
+        )
+    )
+
+    assert [item.evidence for item in report.limit_usage.observations] == [
+        EvidenceRef("first", 2, 2)
+    ]
+    assert report.limit_usage.observations[0].header_evidence == EvidenceRef(
+        "first", 1, 1
+    )
+    entry = report.timeline.sources[1].entries[0]
+    assert entry.evidence == EvidenceRef("second", 1, 1)
+    assert entry.disposition == RecordDisposition.UNSTRUCTURED.value
+    assert [finding.evidence for finding in report.findings] == [
+        EvidenceRef("first", 2, 2)
+    ]
+    assert report.findings[0].code is FindingCode.HIGH_LIMIT_USAGE

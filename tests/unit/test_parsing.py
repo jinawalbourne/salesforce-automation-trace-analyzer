@@ -332,3 +332,24 @@ def test_every_record_has_exact_source_location_and_lossless_reconstruction() ->
             record.source_line_start == record.source_line_end
             for record in parsed.records
         )
+
+
+def test_limit_measurement_lines_remain_unstructured_parser_records() -> None:
+    lines = [
+        "10:00:00.1|LIMIT_USAGE_FOR_NS|(default)|\n",
+        "  Number of SOQL queries: 9 out of 10\n",
+        "\tNumber of DML statements: 1 out of 150 ******* CLOSE TO LIMIT\n",
+    ]
+    log = ingest_log(io.BytesIO("".join(lines).encode()), filename="limits.log")
+
+    parsed = parse_log(log)
+
+    assert [record.raw_text for record in parsed.records] == lines
+    assert [record.source_line_start for record in parsed.records] == [1, 2, 3]
+    assert parsed.records[0].classification is RecordClassification.RECOGNIZED
+    for record in parsed.records[1:]:
+        assert record.classification is RecordClassification.UNSTRUCTURED
+        assert record.event_type is None
+        assert record.category is None
+        assert record.payload is None
+    assert parsed.diagnostics == ()

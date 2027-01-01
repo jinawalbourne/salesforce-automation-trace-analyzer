@@ -15,8 +15,10 @@ from .models import (
     EventCategory,
     ExceptionDetails,
     ExecutionContextDetails,
+    FindingSeverity,
     FlowDetails,
     InterpretedTrace,
+    LimitMeasurement,
     LimitMetric,
     LimitUsageDetails,
     PlatformEventDetails,
@@ -26,6 +28,15 @@ from .models import (
     EvidenceRef,
 )
 from .parsing import ParseDiagnostic, ParsedTrace, RecordClassification, TraceRecord
+
+_LIMIT_HEADER_EVENT = "LIMIT_USAGE_FOR_NS"
+_LIMIT_MARKER_EVENTS = {"CUMULATIVE_LIMIT_USAGE", "CUMULATIVE_LIMIT_USAGE_END"}
+
+# The first colon followed by "used out of limit" ends a measurement's label.
+_MEASUREMENT_BOUNDARY_RE = re.compile(r": ?(?P<used>[0-9]+) out of (?P<limit>[0-9]+)")
+# Checked before int(), so an over-long number is never converted.
+_MAX_MEASUREMENT_DIGITS = 18
+_RECOGNIZED_SUFFIX = "******* CLOSE TO LIMIT"
 
 
 def interpret_trace(
@@ -38,9 +49,7 @@ def interpret_trace(
     those references later.
     """
 
-    records = tuple(
-        _interpret_record(record, source.source_id) for record in parsed.records
-    )
+    records = _interpret_records(parsed.records, source.source_id)
     diagnostics = tuple(
         _convert_diagnostic(diagnostic, source.source_id)
         for diagnostic in parsed.diagnostics
@@ -61,6 +70,109 @@ def _convert_diagnostic(
         code=diagnostic.code,
         message=diagnostic.message,
     )
+
+
+def _interpret_records(
+    records: tuple[TraceRecord, ...], source_id: str
+) -> tuple[RecordInterpretation, ...]:
+    """Interpret records in order, associating limit measurements (ADR 0010).
+
+    The only state carried between records is the active block's namespace and
+    header location. A valid ``LIMIT_USAGE_FOR_NS`` header opens a block, and
+    only the measurement lines immediately after it belong to it. Any other
+    record closes it.
+    """
+
+    interpreted: list[RecordInterpretation] = []
+    block: tuple[str, EvidenceRef] | None = None
+    for record in records:
+        if block is not None and record.classification is RecordClassification.UNSTRUCTURED:
+            entry = _interpret_block_line(record, source_id, *block)
+            if entry.measurement is None:
+                block = None
+        else:
+            entry = _interpret_record(record, source_id)
+            block = _opened_block(entry)
+        interpreted.append(entry)
+    return tuple(interpreted)
+
+
+def _opened_block(entry: RecordInterpretation) -> tuple[str, EvidenceRef] | None:
+    event = entry.event
+    if event is None or not isinstance(event.details, LimitUsageDetails):
+        return None
+    if event.details.namespace is None:
+        return None
+    return event.details.namespace, entry.evidence
+
+
+def _interpret_block_line(
+    record: TraceRecord,
+    source_id: str,
+    namespace: str,
+    header_evidence: EvidenceRef,
+) -> RecordInterpretation:
+    """Interpret an unstructured line that directly follows a block line."""
+
+    evidence = EvidenceRef(source_id, record.source_line_start, record.source_line_end)
+    # Split as the parser did, so that no line terminator counts as content.
+    line = next(iter(record.raw_text.splitlines()), "")
+    parsed = _parse_measurement(line)
+    if parsed is None:
+        issues: tuple[DomainValidationIssue, ...] = ()
+        if line.startswith((" ", "\t")) and line.strip():
+            issues = (
+                DomainValidationIssue(
+                    evidence,
+                    "UNRECOGNIZED_LIMIT_LINE",
+                    "An indented line in a limit-usage block is not a recognized "
+                    "measurement, so the block ends here.",
+                ),
+            )
+        return RecordInterpretation(
+            evidence, RecordDisposition.UNSTRUCTURED, issues=issues
+        )
+
+    metric, has_unfamiliar_suffix = parsed
+    issues = ()
+    if has_unfamiliar_suffix:
+        issues = (
+            DomainValidationIssue(
+                evidence,
+                "UNRECOGNIZED_LIMIT_SUFFIX",
+                "A limit measurement has an unfamiliar suffix; its values were read.",
+                FindingSeverity.INFO,
+            ),
+        )
+    return RecordInterpretation(
+        evidence,
+        RecordDisposition.LIMIT_MEASUREMENT,
+        issues=issues,
+        measurement=LimitMeasurement(evidence, metric, namespace, header_evidence),
+    )
+
+
+def _parse_measurement(line: str) -> tuple[LimitMetric, bool] | None:
+    """Read ``indent label: used out of limit [suffix]``, or return ``None``.
+
+    The flag is true when the line carries an unfamiliar suffix.
+    """
+
+    body = line.lstrip(" \t")
+    if body == line:
+        return None
+    boundary = _MEASUREMENT_BOUNDARY_RE.search(body)
+    if boundary is None or boundary.start() == 0:
+        return None
+    used, limit = boundary["used"], boundary["limit"]
+    if max(len(used), len(limit)) > _MAX_MEASUREMENT_DIGITS:
+        return None
+    remainder = body[boundary.end():]
+    suffix = remainder.strip(" \t")
+    if suffix and (remainder[0] not in " \t" or suffix[0] in "0123456789"):
+        return None
+    metric = LimitMetric(body[: boundary.start()], int(used), int(limit))
+    return metric, bool(suffix) and suffix != _RECOGNIZED_SUFFIX
 
 
 def _interpret_record(record: TraceRecord, source_id: str) -> RecordInterpretation:
@@ -103,7 +215,7 @@ _NO_PAYLOAD_EVENTS = {
     "QUERY_MORE_END",
     "EVENT_SERVICE_PUB_END",
     "EVENT_SERVICE_SUB_END",
-}
+} | _LIMIT_MARKER_EVENTS
 
 _FLOW_REQUIRED_PARTS = {
     "FLOW_CREATE_INTERVIEW_BEGIN": 3,
@@ -143,7 +255,35 @@ def _record_issues(
                     f"{event_type} has fewer than {required_parts} complete payload fields.",
                 )
             )
+
+    if (
+        event_type == _LIMIT_HEADER_EVENT
+        and record.payload is not None
+        and _limit_namespace(record) is None
+    ):
+        issues.append(
+            DomainValidationIssue(
+                evidence,
+                "INVALID_LIMIT_NAMESPACE",
+                "LIMIT_USAGE_FOR_NS has no valid namespace, so no measurement "
+                "lines are associated with it.",
+            )
+        )
     return tuple(issues)
+
+
+def _limit_namespace(record: TraceRecord) -> str | None:
+    """Return a header's namespace verbatim, or ``None`` if missing or invalid.
+
+    A first payload part containing ":" is an inline metric, not a namespace.
+    """
+
+    if record.event_type != _LIMIT_HEADER_EVENT or record.payload is None:
+        return None
+    first = record.payload.split("|", 1)[0]
+    if not first.strip() or ":" in first:
+        return None
+    return first
 
 
 def _timestamp(record: TraceRecord) -> DomainTimestamp | None:
@@ -174,8 +314,11 @@ def _details(record: TraceRecord):
     if category.value == "exception":
         return _exception_details(record)
     if category.value == "governor_limit":
+        if record.event_type in _LIMIT_MARKER_EVENTS:
+            return None
         return LimitUsageDetails(
-            tuple(_limit_metric(part) for part in parts if ":" in part)
+            tuple(_limit_metric(part) for part in parts if ":" in part),
+            _limit_namespace(record),
         )
     if category.value == "context":
         return _context_details(record.event_type or "", parts)

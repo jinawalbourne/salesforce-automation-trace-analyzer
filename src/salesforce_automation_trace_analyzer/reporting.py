@@ -231,13 +231,16 @@ def _markdown_database(report: AnalysisReport) -> list[str]:
 def _markdown_limits(report: AnalysisReport) -> list[str]:
     lines = ["## Governor-limit summary", ""]
     if not report.limit_usage.observations:
-        return lines + ["- None", ""]
+        return lines + ["- No governor-limit observations found.", ""]
     for observation in report.limit_usage.observations:
+        namespace = ""
+        if observation.namespace is not None:
+            namespace = f"namespace: {_markdown_text(observation.namespace)}; "
         for metric in observation.metrics:
             lines.append(
                 f"- {_markdown_text(metric.name)}; used: "
                 f"{_markdown_optional(metric.used)}; limit: "
-                f"{_markdown_optional(metric.limit)}; event: "
+                f"{_markdown_optional(metric.limit)}; {namespace}event: "
                 f"{_markdown_text(observation.event_type)}; evidence: "
                 f"{_markdown_evidence(observation.evidence)}"
             )

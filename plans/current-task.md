@@ -2,9 +2,9 @@
 
 ## Status
 
-Milestones 0, 1, 2, 3, 4, 5, 6, 7, 8A, 8B-1, and 8B-2 are complete.
+Milestones 0, 1, 2, 3, 4, 5, 6, 7, 8A, 8B-1, 8B-2, and 9 are complete.
 
-Milestone 8B-2: QueuedExecution interpretation is approved. No later work is
+Milestone 9: debug-log governor-limit blocks is approved. No later work is
 defined or approved, so no implementation work is active.
 
 ## Completed milestones
@@ -222,6 +222,48 @@ raw values and source evidence and deriving no outcome or job kind.
 
 One real export, kept outside the repository, was interpreted without issues
 (ADR 0009). Approved by the project owner and complete.
+
+## Milestone 9: Debug-Log Governor-Limit Blocks
+
+### Objective
+
+Read the measurement lines under `LIMIT_USAGE_FOR_NS` in debug logs, keep their
+source evidence, and report them beside inline limit metrics.
+
+### Deliverables
+
+- Marker registration, block interpretation, and the model, analysis, report,
+  and UI changes in ADR 0010.
+- `tests/unit/test_limit_block_interpretation.py`
+- `tests/unit/test_limit_block_reporting.py`
+- Added tests in `tests/ui/test_app.py`.
+- Invented fixture `tests/fixtures/salesforce/governor_limit_blocks.log`, with
+  its `.gitignore` exception.
+- ADR 0010 and updated project documentation.
+
+### Known limitations
+
+- The layout was observed in two Execute Anonymous logs, each with one
+  default-namespace block (ADR 0010).
+- A blank or unrecognized line ends a block, and a blank line gives no warning.
+- Other unregistered events still produce unknown-event diagnostics, which can
+  far outnumber limit findings. Reducing them is outside Milestone 9.
+- Inline limit metrics are converted without a bound. A number over 4,300 digits
+  raises `ValueError`, and a far smaller one can raise `OverflowError` in the
+  threshold calculation. Either aborts the analysis. This predates Milestone 9
+  and needs a separate fix.
+
+### Validation
+
+Approved by the project owner and complete.
+
+## Separate open issues
+
+Outside Milestone 9 and not yet approved for work.
+
+- Very long elapsed-time values in Salesforce debug-log timestamps can raise
+  `ValueError` during parsing. This is separate from inline governor-limit
+  numeric conversion and threshold-calculation overflow.
 
 ## Handoff
 

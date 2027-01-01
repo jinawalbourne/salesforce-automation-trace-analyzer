@@ -21,6 +21,12 @@ complete, adds interpretation of ApexExecution records. Milestone 8B-2, also
 complete, adds interpretation of QueuedExecution records. These are library
 APIs only and are not connected to analysis, reporting, or the UI.
 
+Milestone 9, also complete, reads multiline governor-limit
+blocks in debug logs, so their usage appears in findings, reports, and the UI.
+Reports and the UI also show the namespace. See
+`docs/decisions/0010-debug-log-governor-limit-blocks.md` for the layout it reads
+and its limits.
+
 ## Principles
 
 - Local, in-memory processing

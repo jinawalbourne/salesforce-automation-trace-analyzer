@@ -230,14 +230,18 @@ def _render_database(report: AnalysisReport) -> None:
 
 def _render_limits(report: AnalysisReport) -> None:
     if not report.limit_usage.observations:
-        st.text("No governor-limit observations.")
+        st.text("No governor-limit observations found.")
         return
     for observation in report.limit_usage.observations:
+        namespace = ""
+        if observation.namespace is not None:
+            namespace = f"namespace: {observation.namespace} | "
         for metric in observation.metrics:
             st.text(
                 f"{metric.name} | used: "
                 f"{metric.used if metric.used is not None else 'unknown'} | limit: "
                 f"{metric.limit if metric.limit is not None else 'unknown'} | "
+                f"{namespace}"
                 f"{observation.evidence.source_id} lines "
                 f"{observation.evidence.source_line_start}-"
                 f"{observation.evidence.source_line_end}"

@@ -6,7 +6,8 @@ This repository contains an offline-first Python project for analyzing Salesforc
 automation trace logs. Milestones 0 through 7 and Milestone 8A: Generic Event
 Monitoring CSV Infrastructure are complete. Milestone 8B-1: ApexExecution
 interpretation is also approved and complete. Milestone 8B-2: QueuedExecution
-interpretation is approved and complete too. No later work is defined or
+interpretation is approved and complete too. Milestone 9: debug-log
+governor-limit blocks is approved and complete too. No later work is defined or
 approved.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
@@ -111,6 +112,14 @@ remain optional when absent, retain the event evidence reference, and use
 observed status. Do not infer field updates, call hierarchy, Flow paths,
 transactions, or relationships from timestamps or proximity. Query text and
 structured messages may be sensitive and must continue to be rendered safely.
+
+The only exception to the proximity rule is debug-log governor-limit
+measurement association, defined in
+`docs/decisions/0010-debug-log-governor-limit-blocks.md`. Measurement lines
+immediately following a `LIMIT_USAGE_FOR_NS` header with a valid namespace take
+that namespace, as the log layout documents. The block ends at the first other
+record. This implies no causality, execution order, or transaction, and must not
+be extended to other lines or events.
 
 ## Development and testing
 

@@ -66,7 +66,28 @@ class LimitMetric:
 
 @dataclass(frozen=True, slots=True)
 class LimitUsageDetails:
+    """Metrics logged on an event line itself.
+
+    ``namespace`` is set only for a ``LIMIT_USAGE_FOR_NS`` header whose
+    namespace is valid.
+    """
+
     metrics: tuple[LimitMetric, ...] = ()
+    namespace: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class LimitMeasurement:
+    """One indented measurement line of a ``LIMIT_USAGE_FOR_NS`` block.
+
+    ``evidence`` is the measurement's own line. ``namespace`` is not written on
+    that line: it comes from the header at ``header_evidence`` (ADR 0010).
+    """
+
+    evidence: EvidenceRef
+    metric: LimitMetric
+    namespace: str
+    header_evidence: EvidenceRef
 
 
 @dataclass(frozen=True, slots=True)

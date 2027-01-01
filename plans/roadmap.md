@@ -77,3 +77,10 @@ job-kind inference, correlation, reporting, or UI.
 ### Later subparts
 
 Not yet defined or approved.
+
+## Milestone 9: Debug-Log Governor-Limit Blocks
+
+Status: complete.
+
+Interpret the governor-limit measurement lines in debug logs and report them with
+source evidence, without transaction or causal inference.

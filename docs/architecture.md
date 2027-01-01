@@ -252,3 +252,16 @@ timing unit is derived.
 
 See `docs/decisions/0009-queued-execution-contract.md` for the full contract and
 its limitations.
+
+## Milestone 9 debug-log governor-limit blocks
+
+The parser also recognizes `CUMULATIVE_LIMIT_USAGE` and
+`CUMULATIVE_LIMIT_USAGE_END`, and still keeps one record per line.
+`interpret_trace()` gives the measurement lines immediately following a
+`LIMIT_USAGE_FOR_NS` header that header's namespace. Each becomes a
+`LimitMeasurement` on the line's own interpretation entry, not a domain event.
+`summarize_limit_usage()` reports them beside inline metrics, and diagnostics
+apply the existing threshold to both.
+
+See `docs/decisions/0010-debug-log-governor-limit-blocks.md` for the grammar,
+the association rule, and its limitations.

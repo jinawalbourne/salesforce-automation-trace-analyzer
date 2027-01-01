@@ -172,3 +172,46 @@ def test_app_renders_structured_synchronous_details_as_plain_text() -> None:
     assert any("element_name=Set Status" in value for value in text_values)
     assert any("aggregations=1" in value for value in text_values)
     assert "Query/source: SELECT Id FROM Account" in text_values
+
+
+def test_app_shows_limit_block_measurements_with_their_namespace() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
+    app.file_uploader[0].upload(
+        "block.log",
+        (
+            b"10:00:00.1|LIMIT_USAGE_FOR_NS|invented_ns|\n"
+            b"  Number of SOQL queries: 90 out of 100\n"
+        ),
+        "text/plain",
+    ).run()
+    app.button[0].click().run()
+
+    assert not app.exception
+    text_values = [item.value for item in app.text]
+    assert (
+        "Number of SOQL queries | used: 90 | limit: 100 | "
+        "namespace: invented_ns | upload-1 lines 2-2"
+    ) in text_values
+    assert "Code: HIGH_LIMIT_USAGE" in text_values
+    assert "Evidence: upload-1 lines 2-2" in text_values
+    assert any(
+        value.startswith("Lines 2-2 | LIMIT_MEASUREMENT | unknown")
+        for value in text_values
+    )
+
+
+def test_app_states_when_there_are_no_limit_observations() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
+    app.file_uploader[0].upload(
+        "empty.log",
+        b"10:00:00.1|LIMIT_USAGE_FOR_NS|(default)|\n",
+        "text/plain",
+    ).run()
+    app.button[0].click().run()
+
+    assert not app.exception
+    assert "No governor-limit observations found." in [
+        item.value for item in app.text
+    ]

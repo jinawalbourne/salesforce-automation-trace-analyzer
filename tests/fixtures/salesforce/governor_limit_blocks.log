@@ -1,0 +1,17 @@
+66.0 APEX_CODE,DEBUG;APEX_PROFILING,INFO
+10:00:00.1 (1000)|EXECUTION_STARTED
+10:00:00.2 (2000)|CUMULATIVE_LIMIT_USAGE
+10:00:00.2 (2000)|LIMIT_USAGE_FOR_NS|(default)|
+  Number of SOQL queries: 87 out of 100 ******* CLOSE TO LIMIT
+  Number of query rows: 12 out of 50000
+  Number of DML statements: 2 out of 150
+  Maximum CPU time: 431 out of 10000
+
+10:00:00.2 (2000)|LIMIT_USAGE_FOR_NS|invented_ns|
+  Number of SOQL queries: 3 out of 100
+  Some Future Metric: 4 out of 5
+  Unused allowance: 0 out of 0
+
+10:00:00.2 (2000)|CUMULATIVE_LIMIT_USAGE_END
+
+10:00:00.3 (3000)|EXECUTION_FINISHED

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from .evidence import EvidenceRef, SourceIdentity
-from .events import DomainEvent
+from .events import DomainEvent, LimitMeasurement
 
 
 class RecordDisposition(str, Enum):
@@ -13,14 +13,31 @@ class RecordDisposition(str, Enum):
     UNKNOWN_EVENT = "UNKNOWN_EVENT"
     MALFORMED = "MALFORMED"
     UNSTRUCTURED = "UNSTRUCTURED"
+    LIMIT_MEASUREMENT = "LIMIT_MEASUREMENT"
 
 
 @dataclass(frozen=True, slots=True)
 class RecordInterpretation:
+    """The interpretation of one parser record.
+
+    A ``LIMIT_MEASUREMENT`` record holds a measurement and no event; no other
+    record holds a measurement.
+    """
+
     evidence: EvidenceRef
     disposition: RecordDisposition
     event: DomainEvent | None = None
     issues: tuple["DomainValidationIssue", ...] = ()
+    measurement: LimitMeasurement | None = None
+
+    def __post_init__(self) -> None:
+        is_measurement = self.disposition is RecordDisposition.LIMIT_MEASUREMENT
+        if is_measurement != (self.measurement is not None):
+            raise ValueError(
+                "A LIMIT_MEASUREMENT record and a measurement require each other."
+            )
+        if is_measurement and self.event is not None:
+            raise ValueError("A LIMIT_MEASUREMENT record cannot hold an event.")
 
 
 @dataclass(frozen=True, slots=True)

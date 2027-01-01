@@ -144,9 +144,17 @@ class DatabaseSummary:
 
 @dataclass(frozen=True, slots=True)
 class LimitUsageObservation:
+    """Limit usage read from one source line.
+
+    ``header_evidence`` is set only for a measurement line, whose namespace
+    comes from that header.
+    """
+
     evidence: EvidenceRef
     event_type: str
     metrics: tuple[LimitMetric, ...]
+    namespace: str | None = None
+    header_evidence: EvidenceRef | None = None
 
 
 @dataclass(frozen=True, slots=True)

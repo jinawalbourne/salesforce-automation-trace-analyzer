@@ -131,13 +131,41 @@ def summarize_database_operations(traces: Sequence[InterpretedTrace]) -> Databas
 
 
 def summarize_limit_usage(traces: Sequence[InterpretedTrace]) -> LimitUsageSummary:
+    """Report every inline metric and measurement line, in record order.
+
+    An event with no metrics creates no observation. Repeated observations are
+    never summed, merged, or deduplicated.
+    """
+
     _validate_sources(traces)
     observations = []
     for trace in traces:
         for record in trace.records:
             event = record.event
-            if event is not None and isinstance(event.details, LimitUsageDetails):
-                observations.append(LimitUsageObservation(record.evidence, event.event_type, event.details.metrics))
+            measurement = record.measurement
+            if measurement is not None:
+                observations.append(
+                    LimitUsageObservation(
+                        measurement.evidence,
+                        "LIMIT_USAGE_FOR_NS",
+                        (measurement.metric,),
+                        measurement.namespace,
+                        measurement.header_evidence,
+                    )
+                )
+            elif (
+                event is not None
+                and isinstance(event.details, LimitUsageDetails)
+                and event.details.metrics
+            ):
+                observations.append(
+                    LimitUsageObservation(
+                        record.evidence,
+                        event.event_type,
+                        event.details.metrics,
+                        event.details.namespace,
+                    )
+                )
     return LimitUsageSummary(tuple(observations))
 
 

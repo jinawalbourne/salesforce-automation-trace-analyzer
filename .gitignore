@@ -34,3 +34,4 @@ htmlcov/
 !tests/fixtures/salesforce/flow_database_and_limits.log
 !tests/fixtures/salesforce/multiline_content.log
 !tests/fixtures/salesforce/unknown_malformed_and_unstructured.log
+!tests/fixtures/salesforce/governor_limit_blocks.log
