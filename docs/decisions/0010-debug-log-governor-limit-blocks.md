@@ -281,7 +281,7 @@ Models, analysis and presentation:
 
 ## Related issue, not addressed here
 
-Inline limit metrics are converted without a bound. A number over 4,300 digits
-raises `ValueError`, and a far smaller one can raise `OverflowError` in the
-threshold calculation. Either aborts the analysis. This predates Milestone 9 and
-needs a separate fix.
+Inline limit metrics were previously converted without a bound. A number over
+4,300 digits raised `ValueError`, and a far smaller one could raise
+`OverflowError` in the threshold calculation; either aborted the analysis. This
+predated Milestone 9. Milestone 10 (ADR 0011) fixed it.

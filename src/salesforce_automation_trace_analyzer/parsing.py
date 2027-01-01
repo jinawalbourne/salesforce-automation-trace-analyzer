@@ -83,6 +83,10 @@ class ParsedTrace:
     diagnostics: tuple[ParseDiagnostic, ...]
 
 
+# An elapsed time or limit value is converted to an integer only if it is at most
+# this many ASCII digits (ADR 0011). Checked before int().
+MAX_NUMERIC_DIGITS = 18
+
 _EVENT_ENVELOPE_RE = re.compile(
     r"^(?P<timestamp>\d{2}:\d{2}:\d{2}\.\d+(?:\s+\(\d+\))?)\|(?P<body>.*)$"
 )
@@ -333,7 +337,20 @@ def _parse_timestamp(
         )
 
     elapsed_text = timestamp_match.group("elapsed")
-    elapsed = int(elapsed_text) if elapsed_text is not None else None
+    elapsed: int | None = None
+    elapsed_diagnostics: tuple[ParseDiagnostic, ...] = ()
+    if elapsed_text is not None:
+        if elapsed_text.isascii() and len(elapsed_text) <= MAX_NUMERIC_DIGITS:
+            elapsed = int(elapsed_text)
+        else:
+            elapsed_diagnostics = (
+                _diagnostic(
+                    line_number,
+                    "INVALID_ELAPSED_TIME",
+                    "The elapsed time is not a number of at most "
+                    f"{MAX_NUMERIC_DIGITS} ASCII digits.",
+                ),
+            )
     fraction = timestamp_match.group("fraction")
     try:
         hour, minute, second = (
@@ -356,10 +373,11 @@ def _parse_timestamp(
                     "INVALID_TIMESTAMP",
                     f"Invalid timestamp value: {exc}.",
                 ),
-            ),
+            )
+            + elapsed_diagnostics,
         )
 
-    return TraceTimestamp(timestamp_text, local_time, elapsed), ()
+    return TraceTimestamp(timestamp_text, local_time, elapsed), elapsed_diagnostics
 
 
 def _split_event_body(body: str) -> tuple[str, str | None]:

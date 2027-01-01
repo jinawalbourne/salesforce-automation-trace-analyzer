@@ -265,3 +265,15 @@ apply the existing threshold to both.
 
 See `docs/decisions/0010-debug-log-governor-limit-blocks.md` for the grammar,
 the association rule, and its limitations.
+
+## Milestone 10 numeric parsing bounds
+
+Elapsed times and limit values are converted to integers only when they are at
+most 18 ASCII digits. Any other value is left unknown in its own position, with
+`INVALID_ELAPSED_TIME` from the parser, or `LIMIT_VALUE_TOO_LARGE` or
+`NON_ASCII_LIMIT_VALUE` from interpretation, and the rest of the input is still
+analyzed. Diagnostic analysis
+is unchanged.
+
+See `docs/decisions/0011-numeric-parsing-bounds.md` for the contract and its
+limitations.

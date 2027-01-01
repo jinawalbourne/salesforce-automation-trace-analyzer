@@ -27,16 +27,29 @@ from .models import (
     SourceIdentity,
     EvidenceRef,
 )
-from .parsing import ParseDiagnostic, ParsedTrace, RecordClassification, TraceRecord
+from .parsing import (
+    MAX_NUMERIC_DIGITS,
+    ParseDiagnostic,
+    ParsedTrace,
+    RecordClassification,
+    TraceRecord,
+)
 
 _LIMIT_HEADER_EVENT = "LIMIT_USAGE_FOR_NS"
 _LIMIT_MARKER_EVENTS = {"CUMULATIVE_LIMIT_USAGE", "CUMULATIVE_LIMIT_USAGE_END"}
 
 # The first colon followed by "used out of limit" ends a measurement's label.
 _MEASUREMENT_BOUNDARY_RE = re.compile(r": ?(?P<used>[0-9]+) out of (?P<limit>[0-9]+)")
-# Checked before int(), so an over-long number is never converted.
-_MAX_MEASUREMENT_DIGITS = 18
 _RECOGNIZED_SUFFIX = "******* CLOSE TO LIMIT"
+# Why an inline limit value cannot be read, in the order issues are reported.
+_LIMIT_VALUE_MESSAGES = {
+    "LIMIT_VALUE_TOO_LARGE": (
+        "A limit value has too many digits to be read and is reported as unknown."
+    ),
+    "NON_ASCII_LIMIT_VALUE": (
+        "A limit value uses non-ASCII digits and is reported as unknown."
+    ),
+}
 
 
 def interpret_trace(
@@ -165,7 +178,7 @@ def _parse_measurement(line: str) -> tuple[LimitMetric, bool] | None:
     if boundary is None or boundary.start() == 0:
         return None
     used, limit = boundary["used"], boundary["limit"]
-    if max(len(used), len(limit)) > _MAX_MEASUREMENT_DIGITS:
+    if max(len(used), len(limit)) > MAX_NUMERIC_DIGITS:
         return None
     remainder = body[boundary.end():]
     suffix = remainder.strip(" \t")
@@ -269,6 +282,13 @@ def _record_issues(
                 "lines are associated with it.",
             )
         )
+
+    problems = _limit_value_problems(record)
+    issues.extend(
+        DomainValidationIssue(evidence, code, message)
+        for code, message in _LIMIT_VALUE_MESSAGES.items()
+        if code in problems
+    )
     return tuple(issues)
 
 
@@ -463,8 +483,48 @@ def _context_details(event_type: str, parts: list[str]) -> ExecutionContextDetai
 
 def _limit_metric(value: str) -> LimitMetric:
     name, _, remainder = value.partition(":")
-    numbers = [int(item) for item in re.findall(r"\d+", remainder)]
+    # An unreadable value stays in its position as None (ADR 0011).
+    numbers = [
+        int(item) if _limit_value_problem(item) is None else None
+        for item in _limit_digit_runs(remainder)
+    ]
     return LimitMetric(name.strip(), numbers[0] if numbers else None, numbers[1] if len(numbers) > 1 else None)
+
+
+def _limit_digit_runs(remainder: str) -> list[str]:
+    """Return the digit runs in the ``used`` and ``limit`` positions.
+
+    Non-ASCII decimal digits are part of a run, so that they make its position
+    unreadable instead of splitting it. Later runs are ignored.
+    """
+
+    return re.findall(r"\d+", remainder)[:2]
+
+
+def _limit_value_problem(digits: str) -> str | None:
+    """Return the issue code for a digit run that must not be converted."""
+
+    if not digits.isascii():
+        return "NON_ASCII_LIMIT_VALUE"
+    if len(digits) > MAX_NUMERIC_DIGITS:
+        return "LIMIT_VALUE_TOO_LARGE"
+    return None
+
+
+def _limit_value_problems(record: TraceRecord) -> set[str]:
+    if (
+        record.category is None
+        or record.category.value != "governor_limit"
+        or record.event_type in _LIMIT_MARKER_EVENTS
+    ):
+        return set()
+    return {
+        problem
+        for part in _parts(record)
+        if ":" in part
+        for item in _limit_digit_runs(part.partition(":")[2])
+        if (problem := _limit_value_problem(item)) is not None
+    }
 
 
 def _integer_after_prefix(values: list[str], prefix: str) -> int | None:

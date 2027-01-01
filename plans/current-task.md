@@ -2,9 +2,9 @@
 
 ## Status
 
-Milestones 0, 1, 2, 3, 4, 5, 6, 7, 8A, 8B-1, 8B-2, and 9 are complete.
+Milestones 0, 1, 2, 3, 4, 5, 6, 7, 8A, 8B-1, 8B-2, 9, and 10 are complete.
 
-Milestone 9: debug-log governor-limit blocks is approved. No later work is
+Milestone 10: numeric parsing reliability is approved. No later work is
 defined or approved, so no implementation work is active.
 
 ## Completed milestones
@@ -248,10 +248,34 @@ source evidence, and report them beside inline limit metrics.
 - A blank or unrecognized line ends a block, and a blank line gives no warning.
 - Other unregistered events still produce unknown-event diagnostics, which can
   far outnumber limit findings. Reducing them is outside Milestone 9.
-- Inline limit metrics are converted without a bound. A number over 4,300 digits
-  raises `ValueError`, and a far smaller one can raise `OverflowError` in the
-  threshold calculation. Either aborts the analysis. This predates Milestone 9
-  and needs a separate fix.
+- Inline limit metrics were previously converted without a bound. A number over
+  4,300 digits raised `ValueError`, and a far smaller one could raise
+  `OverflowError` in the threshold calculation; either aborted the analysis.
+  This predated Milestone 9. Milestone 10 (ADR 0011) fixed it.
+
+### Validation
+
+Approved by the project owner and complete.
+
+## Milestone 10: Numeric Parsing Reliability
+
+### Objective
+
+Keep one over-long number in a debug log from stopping the analysis.
+
+### Deliverables
+
+- One 18 ASCII digit bound for elapsed times, inline limit values, and
+  measurement lines, with `INVALID_ELAPSED_TIME`, `LIMIT_VALUE_TOO_LARGE`, and
+  `NON_ASCII_LIMIT_VALUE`.
+- `tests/unit/test_numeric_parsing_bounds.py`
+- An added test in `tests/ui/test_app.py`.
+- ADR 0011 and updated project documentation.
+
+### Known limitations
+
+- `diagnostics.py` is deliberately unchanged; hand-built models with huge
+  values can still overflow (ADR 0011).
 
 ### Validation
 
@@ -259,11 +283,12 @@ Approved by the project owner and complete.
 
 ## Separate open issues
 
-Outside Milestone 9 and not yet approved for work.
+Not yet approved for work.
 
-- Very long elapsed-time values in Salesforce debug-log timestamps can raise
-  `ValueError` during parsing. This is separate from inline governor-limit
-  numeric conversion and threshold-calculation overflow.
+- Comma-separated and negative inline limit values are silently misread: for
+  example, `90,000 out of 100,000` is read as 90 of 0.
+- Superscripts and other characters that are not decimal digits are skipped in
+  the same values: `9² out of 100` is read as 9 of 100.
 
 ## Handoff
 

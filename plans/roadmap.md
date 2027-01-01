@@ -84,3 +84,10 @@ Status: complete.
 
 Interpret the governor-limit measurement lines in debug logs and report them with
 source evidence, without transaction or causal inference.
+
+## Milestone 10: Numeric Parsing Reliability
+
+Status: complete.
+
+Bound numeric conversion in debug logs so one over-long value cannot stop the
+analysis, keeping source evidence and field positions.

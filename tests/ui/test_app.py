@@ -215,3 +215,25 @@ def test_app_states_when_there_are_no_limit_observations() -> None:
     assert "No governor-limit observations found." in [
         item.value for item in app.text
     ]
+
+
+def test_app_reports_over_long_numbers_instead_of_failing() -> None:
+    app_path = Path(__file__).parents[2] / "app.py"
+    app = AppTest.from_file(str(app_path), default_timeout=APP_TIMEOUT_SECONDS).run()
+    app.file_uploader[0].upload(
+        "long.log",
+        (
+            "10:00:00.1 (" + "7" * 5000 + ")|EXECUTION_STARTED\n"
+            "10:00:00.2|TESTING_LIMITS|Queries: " + "7" * 400 + " out of 1\n"
+        ).encode(),
+        "text/plain",
+    ).run()
+    app.button[0].click().run()
+
+    assert not app.exception
+    assert not app.error
+    text_values = [item.value for item in app.text]
+    assert "Code: PARSER_DIAGNOSTIC" in text_values
+    assert any("INVALID_ELAPSED_TIME" in value for value in text_values)
+    assert any("LIMIT_VALUE_TOO_LARGE" in value for value in text_values)
+    assert "Queries | used: unknown | limit: 1 | upload-1 lines 2-2" in text_values
