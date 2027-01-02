@@ -277,3 +277,13 @@ is unchanged.
 
 See `docs/decisions/0011-numeric-parsing-bounds.md` for the contract and its
 limitations.
+
+## Milestone 11 inline limit metric grammar
+
+Inline limit metrics are read by a strict `name: used out of limit` grammar.
+Text that does not fit is reported, not stripped. Informational issues no longer
+make an event incomplete, and a bare `TESTING_LIMITS` marker is complete.
+Measurement lines are unchanged.
+
+See `docs/decisions/0012-inline-limit-metric-grammar.md` for the grammar, issue
+codes, and limitations.

@@ -111,13 +111,15 @@ def test_one_issue_per_line_even_with_several_over_long_metrics() -> None:
     assert [issue.code for issue in record.issues] == ["LIMIT_VALUE_TOO_LARGE"]
 
 
-def test_unused_extra_numbers_are_ignored_without_an_issue() -> None:
+def test_unused_extra_numbers_are_ignored_with_an_info_notice() -> None:
     record = _interpret(
         _line("TESTING_LIMITS", f"Queries: 90 out of 100 and {HUGE}")
     ).records[0]
 
     assert record.event.details.metrics == (LimitMetric("Queries", 90, 100),)
-    assert record.issues == ()
+    assert [(issue.code, issue.severity) for issue in record.issues] == [
+        ("UNRECOGNIZED_LIMIT_SUFFIX", FindingSeverity.INFO)
+    ]
 
 
 def test_over_long_value_produces_no_threshold_finding() -> None:
@@ -359,8 +361,10 @@ def test_each_reason_is_reported_once_per_line() -> None:
     ]
 
 
-def test_unused_non_ascii_numbers_are_ignored_without_an_issue() -> None:
+def test_unused_non_ascii_numbers_are_ignored_with_an_info_notice() -> None:
     record = _interpret(_line("TESTING_LIMITS", "Q: 90 out of 100 and ９９")).records[0]
 
     assert record.event.details.metrics == (LimitMetric("Q", 90, 100),)
-    assert record.issues == ()
+    assert [(issue.code, issue.severity) for issue in record.issues] == [
+        ("UNRECOGNIZED_LIMIT_SUFFIX", FindingSeverity.INFO)
+    ]

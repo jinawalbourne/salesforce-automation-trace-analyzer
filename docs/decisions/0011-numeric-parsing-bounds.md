@@ -28,6 +28,9 @@ It is this project's choice, not a Salesforce limit.
 
 ### Inline limit values
 
+ADR 0012 replaces the digit-run and completeness rules below for inline limit
+metric parsing.
+
 This applies to `LIMIT_USAGE_FOR_NS`, `FLOW_ELEMENT_LIMIT_USAGE`,
 `FLOW_START_INTERVIEW_LIMIT_USAGE`,
 `FLOW_INTERVIEW_FINISHED_LIMIT_USAGE`, and `TESTING_LIMITS`.
@@ -80,6 +83,7 @@ threshold finding.
 - Out of scope, and a separate open issue: comma-separated and negative inline
   values are silently misread. `90,000 out of 100,000` is read as 90 of 0, and
   `-90` as 90. Digit-like characters that are not decimal digits, such as
-  superscripts, are skipped: `9² out of 100` is read as 9 of 100.
+  superscripts, are skipped: `9² out of 100` is read as 9 of 100. ADR 0012
+  later fixed these, and also limits which issues affect completeness.
 - Database rows, duration, aggregations, source line numbers, and Event
   Monitoring CSV values are not covered.

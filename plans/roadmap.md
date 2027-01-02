@@ -91,3 +91,10 @@ Status: complete.
 
 Bound numeric conversion in debug logs so one over-long value cannot stop the
 analysis, keeping source evidence and field positions.
+
+## Milestone 11: Inline Limit Metric Parsing Correctness
+
+Status: implementation reviewed and approved.
+
+Read inline limit metrics by a strict grammar, without silently stripping or
+shifting values.

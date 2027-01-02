@@ -2,10 +2,11 @@
 
 ## Status
 
-Milestones 0, 1, 2, 3, 4, 5, 6, 7, 8A, 8B-1, 8B-2, 9, and 10 are complete.
+Milestones 0, 1, 2, 3, 4, 5, 6, 7, 8A, 8B-1, 8B-2, 9, 10, and 11 are complete.
 
-Milestone 10: numeric parsing reliability is approved. No later work is
-defined or approved, so no implementation work is active.
+Milestone 11: inline limit metric parsing correctness is implementation reviewed
+and approved. No later work is defined or approved, so no implementation work is
+active.
 
 ## Completed milestones
 
@@ -281,14 +282,36 @@ Keep one over-long number in a debug log from stopping the analysis.
 
 Approved by the project owner and complete.
 
+## Milestone 11: Inline Limit Metric Parsing Correctness
+
+### Objective
+
+Read inline limit metrics only when their text states the values, and report the
+rest.
+
+### Deliverables
+
+- The grammar and issue codes in ADR 0012.
+- `TESTING_LIMITS` treated as a marker that needs no payload.
+- `tests/unit/test_inline_limit_grammar.py`
+- Two updated assertions, and test names, in
+  `tests/unit/test_numeric_parsing_bounds.py`.
+- ADR 0012 and updated project documentation.
+
+### Known limitations
+
+- The limitations in ADR 0012 apply.
+
+### Validation
+
+Implementation reviewed and approved by the project owner.
+
 ## Separate open issues
 
 Not yet approved for work.
 
-- Comma-separated and negative inline limit values are silently misread: for
-  example, `90,000 out of 100,000` is read as 90 of 0.
-- Superscripts and other characters that are not decimal digits are skipped in
-  the same values: `9² out of 100` is read as 9 of 100.
+- `FLOW_ELEMENT_LIMIT_USAGE` sentence-style usage is not read.
+- `FLOW_BULK_ELEMENT_LIMIT_USAGE` and `LIMIT_USAGE` are not registered events.
 
 ## Handoff
 

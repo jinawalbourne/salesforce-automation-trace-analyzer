@@ -8,8 +8,9 @@ Monitoring CSV Infrastructure are complete. Milestone 8B-1: ApexExecution
 interpretation is also approved and complete. Milestone 8B-2: QueuedExecution
 interpretation is approved and complete too. Milestone 9: debug-log
 governor-limit blocks is approved and complete too. Milestone 10: numeric
-parsing reliability is approved and complete too. No later work is defined or
-approved.
+parsing reliability is approved and complete too. Milestone 11: inline limit
+metric parsing correctness is implementation reviewed and approved. No later work
+is defined or approved.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
 

@@ -41,13 +41,35 @@ _LIMIT_MARKER_EVENTS = {"CUMULATIVE_LIMIT_USAGE", "CUMULATIVE_LIMIT_USAGE_END"}
 # The first colon followed by "used out of limit" ends a measurement's label.
 _MEASUREMENT_BOUNDARY_RE = re.compile(r": ?(?P<used>[0-9]+) out of (?P<limit>[0-9]+)")
 _RECOGNIZED_SUFFIX = "******* CLOSE TO LIMIT"
-# Why an inline limit value cannot be read, in the order issues are reported.
-_LIMIT_VALUE_MESSAGES = {
+
+# Inline metrics: name ":" used [ "out of" limit [ suffix ] ] (ADR 0012).
+_OUT_OF_RE = re.compile(r"(?:\A|[ \t]+)out of(?:[ \t]+|\Z)")
+_ASCII_NUMBER_RE = re.compile(r"[0-9]+")
+# Limit-like text in a part that has no ":" and so is not read.
+_UNREAD_LIMIT_RE = re.compile(r"\d[ \t]+out of[ \t]+\d")
+# Inline limit issues, in the order they are reported.
+_LIMIT_ISSUES = {
     "LIMIT_VALUE_TOO_LARGE": (
-        "A limit value has too many digits to be read and is reported as unknown."
+        FindingSeverity.WARNING,
+        "A limit value has too many digits to be read and is reported as unknown.",
     ),
     "NON_ASCII_LIMIT_VALUE": (
-        "A limit value uses non-ASCII digits and is reported as unknown."
+        FindingSeverity.WARNING,
+        "A limit value uses non-ASCII digits and is reported as unknown.",
+    ),
+    "MALFORMED_LIMIT_VALUE": (
+        FindingSeverity.WARNING,
+        "A limit metric has no name, no value, or a value that is not a plain "
+        "number.",
+    ),
+    "UNRECOGNIZED_LIMIT_SUFFIX": (
+        FindingSeverity.INFO,
+        "A limit metric is followed by unfamiliar text, which is not read.",
+    ),
+    "UNREAD_LIMIT_TEXT": (
+        FindingSeverity.INFO,
+        "Text that looks like limit usage has no metric name before a colon and "
+        "is not read.",
     ),
 }
 
@@ -210,8 +232,11 @@ def _interpret_record(record: TraceRecord, source_id: str) -> RecordInterpretati
         details=_details(record),
     )
     issues = list(_record_issues(record, evidence))
+    # An informational issue does not make an event incomplete (ADR 0012).
     disposition = (
-        RecordDisposition.INCOMPLETE_EVENT if issues else RecordDisposition.INTERPRETED_EVENT
+        RecordDisposition.INCOMPLETE_EVENT
+        if any(issue.severity is not FindingSeverity.INFO for issue in issues)
+        else RecordDisposition.INTERPRETED_EVENT
     )
     return RecordInterpretation(evidence, disposition, event, tuple(issues))
 
@@ -228,6 +253,7 @@ _NO_PAYLOAD_EVENTS = {
     "QUERY_MORE_END",
     "EVENT_SERVICE_PUB_END",
     "EVENT_SERVICE_SUB_END",
+    "TESTING_LIMITS",
 } | _LIMIT_MARKER_EVENTS
 
 _FLOW_REQUIRED_PARTS = {
@@ -283,10 +309,10 @@ def _record_issues(
             )
         )
 
-    problems = _limit_value_problems(record)
+    problems = _inline_limit_problems(record)
     issues.extend(
-        DomainValidationIssue(evidence, code, message)
-        for code, message in _LIMIT_VALUE_MESSAGES.items()
+        DomainValidationIssue(evidence, code, message, severity)
+        for code, (severity, message) in _LIMIT_ISSUES.items()
         if code in problems
     )
     return tuple(issues)
@@ -336,8 +362,9 @@ def _details(record: TraceRecord):
     if category.value == "governor_limit":
         if record.event_type in _LIMIT_MARKER_EVENTS:
             return None
+        parsed = (_parse_inline_metric(part)[0] for part in parts if ":" in part)
         return LimitUsageDetails(
-            tuple(_limit_metric(part) for part in parts if ":" in part),
+            tuple(metric for metric in parsed if metric is not None),
             _limit_namespace(record),
         )
     if category.value == "context":
@@ -481,50 +508,86 @@ def _context_details(event_type: str, parts: list[str]) -> ExecutionContextDetai
     )
 
 
-def _limit_metric(value: str) -> LimitMetric:
-    name, _, remainder = value.partition(":")
-    # An unreadable value stays in its position as None (ADR 0011).
-    numbers = [
-        int(item) if _limit_value_problem(item) is None else None
-        for item in _limit_digit_runs(remainder)
-    ]
-    return LimitMetric(name.strip(), numbers[0] if numbers else None, numbers[1] if len(numbers) > 1 else None)
+def _parse_inline_metric(part: str) -> tuple[LimitMetric | None, set[str]]:
+    """Read one ``name: used [out of limit [suffix]]`` part (ADR 0012).
 
-
-def _limit_digit_runs(remainder: str) -> list[str]:
-    """Return the digit runs in the ``used`` and ``limit`` positions.
-
-    Non-ASCII decimal digits are part of a run, so that they make its position
-    unreadable instead of splitting it. Later runs are ignored.
+    Return the metric, or ``None`` when it has no name, with the codes of the
+    issues found. An unreadable value is ``None`` in its own position.
     """
 
-    return re.findall(r"\d+", remainder)[:2]
+    name, _, remainder = part.partition(":")
+    name = name.strip()
+    if not name:
+        return None, {"MALFORMED_LIMIT_VALUE"}
+
+    text = remainder.strip(" \t")
+    problems: set[str] = set()
+    separator = _OUT_OF_RE.search(text)
+    if separator is None:
+        used, problem = _limit_value(text)
+        limit = None
+    else:
+        used, problem = _limit_value(text[: separator.start()])
+        right = text[separator.end():]
+        limit_text, suffix = (re.split(r"[ \t]+", right, maxsplit=1) + [""])[:2]
+        if suffix[:1].isdigit():
+            # "100 000" is one malformed limit, not a limit and a suffix.
+            limit_text, suffix = right, ""
+        limit, limit_problem = _limit_value(limit_text)
+        if limit_problem is not None:
+            problems.add(limit_problem)
+        if suffix and suffix != _RECOGNIZED_SUFFIX:
+            problems.add("UNRECOGNIZED_LIMIT_SUFFIX")
+    if problem is not None:
+        problems.add(problem)
+    return LimitMetric(name, used, limit), problems
 
 
-def _limit_value_problem(digits: str) -> str | None:
-    """Return the issue code for a digit run that must not be converted."""
+def _limit_value(text: str) -> tuple[int | None, str | None]:
+    """Convert one value, or return the issue code saying why it was not."""
 
-    if not digits.isascii():
-        return "NON_ASCII_LIMIT_VALUE"
-    if len(digits) > MAX_NUMERIC_DIGITS:
-        return "LIMIT_VALUE_TOO_LARGE"
-    return None
+    if any(char.isdecimal() and not char.isascii() for char in text):
+        return None, "NON_ASCII_LIMIT_VALUE"
+    if not _ASCII_NUMBER_RE.fullmatch(text):
+        return None, "MALFORMED_LIMIT_VALUE"
+    if len(text) > MAX_NUMERIC_DIGITS:
+        return None, "LIMIT_VALUE_TOO_LARGE"
+    return int(text), None
 
 
-def _limit_value_problems(record: TraceRecord) -> set[str]:
+def _namespace_slot_problems(part: str) -> set[str]:
+    """Return the numeric safety issues of an invalid namespace slot.
+
+    The slot is already reported as ``INVALID_LIMIT_NAMESPACE``, so no grammar
+    issue is added. It is checked even when it has no metric name.
+    """
+
+    _, separator, remainder = part.partition(":")
+    if not separator:
+        return set()
+    problems = _parse_inline_metric(f"slot:{remainder}")[1]
+    return problems & {"LIMIT_VALUE_TOO_LARGE", "NON_ASCII_LIMIT_VALUE"}
+
+
+def _inline_limit_problems(record: TraceRecord) -> set[str]:
     if (
         record.category is None
         or record.category.value != "governor_limit"
         or record.event_type in _LIMIT_MARKER_EVENTS
     ):
         return set()
-    return {
-        problem
-        for part in _parts(record)
-        if ":" in part
-        for item in _limit_digit_runs(part.partition(":")[2])
-        if (problem := _limit_value_problem(item)) is not None
-    }
+    parts = _parts(record)
+    problems: set[str] = set()
+    if record.event_type == _LIMIT_HEADER_EVENT and parts:
+        if _limit_namespace(record) is None:
+            problems |= _namespace_slot_problems(parts[0])
+        parts = parts[1:]
+    for part in parts:
+        if ":" in part:
+            problems |= _parse_inline_metric(part)[1]
+        elif _UNREAD_LIMIT_RE.search(part):
+            problems.add("UNREAD_LIMIT_TEXT")
+    return problems
 
 
 def _integer_after_prefix(values: list[str], prefix: str) -> int | None:
