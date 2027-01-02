@@ -18,13 +18,16 @@ from .analysis import (
 )
 from .diagnostics import diagnose_traces
 from .models import (
+    AnalysisFinding,
     ApexDetails,
     AnalysisReport,
     DatabaseOperationDetails,
+    DiagnosticGroup,
     EventDetails,
     EvidenceRef,
     ExceptionDetails,
     ExecutionContextDetails,
+    FindingCode,
     FlowDetails,
     InterpretedTrace,
     LimitUsageDetails,
@@ -53,6 +56,64 @@ def build_report(
         ),
     )
     return report
+
+
+def group_parser_diagnostics(
+    findings: Sequence[AnalysisFinding],
+) -> tuple[DiagnosticGroup, ...]:
+    """Group parser diagnostic findings for display, by first occurrence.
+
+    Findings are grouped only when source, severity, evidence status, and message
+    are all identical. The input is not modified.
+    """
+
+    grouped: dict[tuple, list[EvidenceRef | None]] = {}
+    for finding in findings:
+        if finding.code is not FindingCode.PARSER_DIAGNOSTIC:
+            continue
+        source_id = None if finding.evidence is None else finding.evidence.source_id
+        key = (source_id, finding.severity, finding.evidence_status, finding.message)
+        grouped.setdefault(key, []).append(finding.evidence)
+    return tuple(
+        DiagnosticGroup(*key, tuple(evidence)) for key, evidence in grouped.items()
+    )
+
+
+def evidence_line_labels(
+    evidence: Sequence[EvidenceRef | None],
+) -> tuple[str, ...]:
+    """Label the lines of references from one source, keeping their order.
+
+    Only adjacent, consecutive single-line references are joined into a range,
+    so every reference can be recovered from the labels.
+    """
+
+    labels: list[str] = []
+    run: tuple[int, int] | None = None
+
+    def close_run() -> None:
+        if run is not None:
+            start, end = run
+            labels.append(str(start) if start == end else f"{start}-{end}")
+
+    for reference in evidence:
+        if reference is None or reference.source_line_start != reference.source_line_end:
+            close_run()
+            run = None
+            labels.append(
+                "unavailable"
+                if reference is None
+                else f"span {reference.source_line_start}-{reference.source_line_end}"
+            )
+            continue
+        line = reference.source_line_start
+        if run is not None and line == run[1] + 1:
+            run = (run[0], line)
+        else:
+            close_run()
+            run = (line, line)
+    close_run()
+    return tuple(labels)
 
 
 def report_to_dict(report: AnalysisReport) -> dict[str, object]:
@@ -181,13 +242,43 @@ def _markdown_findings(report: AnalysisReport) -> list[str]:
     lines = ["## Findings", ""]
     if not report.findings:
         return lines + ["- None", ""]
-    for finding in report.findings:
+    others = [
+        finding
+        for finding in report.findings
+        if finding.code is not FindingCode.PARSER_DIAGNOSTIC
+    ]
+    if not others:
+        lines.append("- No findings other than parser diagnostics.")
+    for finding in others:
         lines.append(
             f"- code: {_markdown_text(finding.code.value)}; "
             f"severity: {_markdown_text(finding.severity.value)}; "
             f"evidence_status: {_markdown_text(finding.evidence_status.value)}; "
             f"source: {_markdown_evidence(finding.evidence)}; "
             f"message: {_markdown_text(finding.message)}"
+        )
+    lines.append("")
+    lines.extend(_markdown_diagnostic_groups(report))
+    return lines
+
+
+def _markdown_diagnostic_groups(report: AnalysisReport) -> list[str]:
+    groups = group_parser_diagnostics(report.findings)
+    if not groups:
+        return []
+    lines = ["### Parser diagnostics", ""]
+    for group in groups:
+        lines.append(
+            f"- occurrences: {len(group.evidence)}; "
+            f"source: {_markdown_optional(group.source_id)}; "
+            f"severity: {_markdown_text(group.severity.value)}; "
+            f"evidence_status: {_markdown_text(group.evidence_status.value)}; "
+            f"message: {_markdown_text(group.message)}"
+        )
+        labels = evidence_line_labels(group.evidence)
+        lines.extend(
+            f"  - lines: {', '.join(labels[start:start + 10])}"
+            for start in range(0, len(labels), 10)
         )
     lines.append("")
     return lines

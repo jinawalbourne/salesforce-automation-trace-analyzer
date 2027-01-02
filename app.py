@@ -10,8 +10,14 @@ import streamlit as st
 
 from salesforce_automation_trace_analyzer.application import analyze_sources
 from salesforce_automation_trace_analyzer.ingestion import IngestionError
-from salesforce_automation_trace_analyzer.models import AnalysisReport, EventDetails
+from salesforce_automation_trace_analyzer.models import (
+    AnalysisReport,
+    EventDetails,
+    FindingCode,
+)
 from salesforce_automation_trace_analyzer.reporting import (
+    evidence_line_labels,
+    group_parser_diagnostics,
     report_to_json,
     report_to_markdown,
 )
@@ -112,10 +118,17 @@ def _render_report(report: AnalysisReport) -> None:
     metrics[2].metric("Interpreted events", counts.interpreted_events)
     metrics[3].metric("Findings", len(report.findings))
 
+    others = [
+        finding
+        for finding in report.findings
+        if finding.code is not FindingCode.PARSER_DIAGNOSTIC
+    ]
     st.subheader("Diagnostic findings")
     if not report.findings:
         st.write("No diagnostic findings were produced.")
-    for index, finding in enumerate(report.findings, start=1):
+    elif not others:
+        st.write("No findings other than parser diagnostics.")
+    for index, finding in enumerate(others, start=1):
         with st.expander(f"Finding {index}: {finding.code.value}"):
             st.text(f"Code: {finding.code.value}")
             st.text(f"Severity: {finding.severity.value}")
@@ -130,6 +143,8 @@ def _render_report(report: AnalysisReport) -> None:
                     f"{finding.evidence.source_line_end}"
                 )
             st.text(f"Message:\n{finding.message}")
+
+    _render_diagnostic_groups(report)
 
     with st.expander("Event counts"):
         _render_event_counts(report)
@@ -176,6 +191,32 @@ def _render_report(report: AnalysisReport) -> None:
         file_name="salesforce_trace_report.md",
         mime="text/markdown",
     )
+
+
+def _render_diagnostic_groups(report: AnalysisReport) -> None:
+    groups = group_parser_diagnostics(report.findings)
+    if not groups:
+        return
+    st.subheader("Parser diagnostics")
+    for index, group in enumerate(groups, start=1):
+        count = len(group.evidence)
+        # Expander labels are rendered as Markdown: no source-derived text.
+        with st.expander(
+            f"Group {index}: {group.severity.value}, "
+            f"{count} occurrence{'' if count == 1 else 's'}"
+        ):
+            st.text(f"Code: {FindingCode.PARSER_DIAGNOSTIC.value}")
+            st.text(f"Source: {group.source_id or 'unavailable'}")
+            st.text(f"Severity: {group.severity.value}")
+            st.text(f"Evidence status: {group.evidence_status.value}")
+            st.text(f"Occurrences: {count}")
+            st.text(f"Message:\n{group.message}")
+            labels = evidence_line_labels(group.evidence)
+            rows = "\n".join(
+                ", ".join(labels[start:start + 10])
+                for start in range(0, len(labels), 10)
+            )
+            st.text(f"Lines:\n{rows}")
 
 
 def _render_event_counts(report: AnalysisReport) -> None:

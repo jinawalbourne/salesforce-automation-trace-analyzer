@@ -123,7 +123,9 @@ finding evidence, parser diagnostic counts, and domain validation issue
 counts. `report_to_dict()` performs explicit standard-library conversion;
 `report_to_json()` emits sorted-key Unicode JSON, and `report_to_markdown()`
 renders the fixed report sections with escaped source-derived text. Reporting
-does not reorder, filter, deduplicate, reinterpret, or regenerate findings.
+does not reorder, filter, deduplicate, reinterpret, or regenerate findings in
+the report or its JSON. Markdown and the UI present parser diagnostics after
+other findings, in groups that keep every evidence reference (ADR 0013).
 Reports omit raw log lines by default, but structured fields and messages can
 still contain sensitive Salesforce information; reports are not sanitized.
 Reports remain local and in memory, with no persistence or external

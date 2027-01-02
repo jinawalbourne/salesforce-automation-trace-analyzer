@@ -66,6 +66,22 @@ class AnalysisFinding:
 
 
 @dataclass(frozen=True, slots=True)
+class DiagnosticGroup:
+    """Parser diagnostic findings that share a source and wording, for display.
+
+    A group is not a finding and is not part of a report (ADR 0013).
+    ``evidence`` holds one entry per grouped finding, in the order given.
+    ``source_id`` and an entry are ``None`` only for a finding without evidence.
+    """
+
+    source_id: str | None
+    severity: FindingSeverity
+    evidence_status: EvidenceStatus
+    message: str
+    evidence: tuple[EvidenceRef | None, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class AnalysisReport:
     """Composed Milestone 3 summaries and Milestone 4 findings."""
 

@@ -98,3 +98,10 @@ Status: implementation reviewed and approved.
 
 Read inline limit metrics by a strict grammar, without silently stripping or
 shifting values.
+
+## Milestone 12: Findings Triage
+
+Status: implemented, awaiting review.
+
+Present parser diagnostics in groups after other findings, without changing
+findings or JSON output.

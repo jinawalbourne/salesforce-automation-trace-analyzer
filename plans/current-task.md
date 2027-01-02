@@ -4,9 +4,8 @@
 
 Milestones 0, 1, 2, 3, 4, 5, 6, 7, 8A, 8B-1, 8B-2, 9, 10, and 11 are complete.
 
-Milestone 11: inline limit metric parsing correctness is implementation reviewed
-and approved. No later work is defined or approved, so no implementation work is
-active.
+Milestone 12: findings triage is implemented and awaiting implementation review.
+No later work is defined or approved.
 
 ## Completed milestones
 
@@ -305,6 +304,30 @@ rest.
 ### Validation
 
 Implementation reviewed and approved by the project owner.
+
+## Milestone 12: Findings Triage
+
+### Objective
+
+Keep exceptions, failures, and limit findings visible in Markdown and the UI,
+with every parser diagnostic still traceable.
+
+### Deliverables
+
+- `DiagnosticGroup`, `group_parser_diagnostics()`, and
+  `evidence_line_labels()`.
+- Grouped parser diagnostics in Markdown and the UI.
+- `tests/unit/test_findings_triage.py` and added tests in `tests/ui/test_app.py`.
+- ADR 0013, the ADR 0004 amendment, and updated project documentation.
+
+### Known limitations
+
+- The limitations in ADR 0013 apply. Findings other than parser diagnostics,
+  including those for malformed lines, are still listed one by one.
+
+### Validation
+
+Awaiting implementation review.
 
 ## Separate open issues
 

@@ -9,7 +9,8 @@ interpretation is also approved and complete. Milestone 8B-2: QueuedExecution
 interpretation is approved and complete too. Milestone 9: debug-log
 governor-limit blocks is approved and complete too. Milestone 10: numeric
 parsing reliability is approved and complete too. Milestone 11: inline limit
-metric parsing correctness is implementation reviewed and approved. No later work
+metric parsing correctness is implementation reviewed and approved. Milestone 12:
+findings triage is implemented and awaiting implementation review. No later work
 is defined or approved.
 See `plans/current-task.md` for the active task and `plans/roadmap.md` for the
 planned milestones.
@@ -74,7 +75,9 @@ durations by pairing begin/end records or timestamps.
 
 Diagnostic findings must retain source evidence and use `INFERRED` only for
 explicitly documented threshold-based classifications. Do not deduplicate
-distinct source observations by content.
+distinct source observations by content. Presentation may group parser
+diagnostics as `docs/decisions/0013-findings-triage.md` describes; the findings
+themselves are never merged.
 
 Reporting composes existing summaries and findings without adding diagnostic
 inference, changing finding semantics, or creating raw-log excerpts by

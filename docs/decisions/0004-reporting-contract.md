@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for Milestone 5 implementation.
+Accepted for Milestone 5 implementation. Amended by ADR 0013.
 
 ## Context
 
@@ -52,6 +52,13 @@ diagnostic coverage, findings, failures, database operations, governor limits,
 execution context, and timelines grouped by source. It escapes
 source-derived text and omits raw log lines and arbitrary raw payload excerpts
 by default.
+
+In the Findings section, `report_to_markdown()` lists findings other than parser
+diagnostics first, in report order, and then presents parser diagnostics in
+groups (ADR 0013). This order applies to presentation only.
+`AnalysisReport.findings`, `report_to_dict()`, and `report_to_json()` keep every
+finding as `diagnose_traces()` returned it. No finding is removed, merged,
+reinterpreted, or regenerated, and every grouped finding's evidence is listed.
 
 ## Consequences
 
